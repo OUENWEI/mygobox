@@ -6,17 +6,13 @@ import (
 	"strconv"
 )
 
-func SetupCgroup(groupName string, quota int) (string, error) {
-	cgroupPath, err := cg.CreatPath(groupName)
-	if err != nil {
-		return "", fmt.Errorf("failed to setup cpu cgroup: %w", err)
-	}
+func SetupCgroup(path string, quota int) error {
 	cpuMax := fmt.Sprintf("%d 100000", quota)
-	err = cg.WriteFile(cgroupPath, "cpu.max", cpuMax)
+	err := cg.WriteFile(path, "cpu.max", cpuMax)
 	if err != nil {
-		return "", fmt.Errorf("failed to configure cpu quota: %w", err)
+		return fmt.Errorf("failed to configure cpu quota: %w", err)
 	}
-	return cgroupPath, nil
+	return nil
 }
 
 func AddPidToCgroup(cgroupPath string, pid int) error {

@@ -1,7 +1,9 @@
 package ram
 
 import (
+	"context"
 	"mygobox/sandbox/cg"
+	"mygobox/sandbox/public"
 	"path/filepath"
 	"strconv"
 	"sync"
@@ -10,33 +12,28 @@ import (
 
 // Incoming unit：KB
 
-func MemoryLimit(groupName string, max uint64, high uint64, swap uint64) (string, error) {
-	cgroupPath, err := cg.CreatPath(groupName)
+func MemoryLimit(path string, max uint64, high uint64, swap uint64) error {
+	err := cg.WriteFile(path, "memory.max", strconv.FormatUint(max*1024, 10))
 	if err != nil {
-		return "", err
+		return err
 	}
-	err = cg.WriteFile(cgroupPath, "memory.max", strconv.FormatUint(max*1024, 10))
+	err = cg.WriteFile(path, "memory.high", strconv.FormatUint(high*1024, 10))
 	if err != nil {
-		return "", err
+		return err
 	}
-	err = cg.WriteFile(cgroupPath, "memory.high", strconv.FormatUint(high*1024, 10))
+	err = cg.WriteFile(path, "memory.swap.max", strconv.FormatUint(swap*1024, 10))
 	if err != nil {
-		return "", err
+		return err
 	}
-	err = cg.WriteFile(cgroupPath, "memory.swap.max", strconv.FormatUint(swap*1024, 10))
-	if err != nil {
-		return "", err
-	}
-	return cgroupPath, nil
+	return nil
 }
 
-func MemoryOOM(path string, wg *sync.WaitGroup, ch chan string) {
+func MemoryOOM(path string, wg *sync.WaitGroup, ctx context.Context, ch chan<- public.Sign) {
 	values := make(map[string]string)
 	var err error
 	var data string
 	ok := false
 	wg.Go(func() {
-		defer wg.Done()
 		for {
 			values, err = cg.ReadCgroupValues(path)
 			if err != nil {
@@ -45,12 +42,16 @@ func MemoryOOM(path string, wg *sync.WaitGroup, ch chan string) {
 			data, ok = values["oom_kill"]
 			if ok && data != "0" {
 				select {
-				case ch <- "memory oom killed":
+				case ch <- public.RawSign:
 				default:
 				}
 				return
 			}
-			time.Sleep(time.Millisecond)
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(time.Millisecond):
+			}
 		}
 	})
 }

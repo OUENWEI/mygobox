@@ -1,8 +1,13 @@
 package cpu
 
 import (
+	"context"
 	"fmt"
+	"mygobox/sandbox/cg"
+	"mygobox/sandbox/public"
 	"os/exec"
+	"strconv"
+	"sync"
 	"syscall"
 	"time"
 
@@ -28,4 +33,32 @@ func GetCPUTime(cmd *exec.Cmd) (time.Duration, error) {
 	userTime := time.Duration(rusage.Utime.Sec)*time.Second + time.Duration(rusage.Utime.Usec)*time.Microsecond
 	sysTime := time.Duration(rusage.Stime.Sec)*time.Second + time.Duration(rusage.Stime.Usec)*time.Microsecond
 	return userTime + sysTime, nil
+}
+func MonitorCPUTime(path string, limit uint64, ctx context.Context, wg *sync.WaitGroup, ch chan<- public.Sign) {
+	values := make(map[string]string)
+	var err error
+	var rawdata string
+	ok := false
+	wg.Go(func() {
+		for {
+			values, err = cg.ReadCgroupValues(path)
+			if err != nil {
+				return
+			}
+			rawdata, ok = values["usage_usec"]
+			data, _ := strconv.ParseUint(rawdata, 10, 64)
+			if ok && data > limit {
+				select {
+				case ch <- public.TimeSign:
+				default:
+				}
+				return
+			}
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(time.Millisecond):
+			}
+		}
+	})
 }

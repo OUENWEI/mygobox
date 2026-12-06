@@ -6,16 +6,12 @@ import (
 	"strconv"
 )
 
-func PIDLimit(Name string, max uint) (string, error) {
-	cgroupPath, err := cg.CreatPath(Name)
+func PIDLimit(path string, max uint) error {
+	err := cg.WriteFile(path, "pids.max", strconv.Itoa(int(max)))
 	if err != nil {
-		return "", err
+		return err
 	}
-	err = cg.WriteFile(cgroupPath, "pids.max", strconv.Itoa(int(max)))
-	if err != nil {
-		return "", err
-	}
-	return cgroupPath, err
+	return err
 }
 
 func PIDSummary(path string) (uint64, error) {
