@@ -9,8 +9,6 @@
 [![Release](https://img.shields.io/github/v/release/OUENWEI/mygobox?display_name=tag)](https://github.com/OUENWEI/mygobox/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-![mygobox demo](docs/assets/demo.gif)
-
 `mygobox` 在独立的 namespaces 和 chroot 中运行一个静态 Linux 二进制，配合 cgroup v2、rlimit、预编译 seccomp 白名单、user namespace、capability drop 和只读 rootfs。无需守护进程，运行时不需要 Docker。
 
 - **启动快**：实测启动额外开销 4.2 ms，额外 RSS 4.1 MiB，200 ms busy 负载下额外 CPU 4.9 ms。

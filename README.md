@@ -9,8 +9,6 @@
 [![Release](https://img.shields.io/github/v/release/OUENWEI/mygobox?display_name=tag)](https://github.com/OUENWEI/mygobox/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-![mygobox demo](docs/assets/demo.gif)
-
 `mygobox` runs a static Linux binary inside its own namespaces and chroot, with cgroup v2, rlimits, a precompiled seccomp allowlist, a user namespace, capability drop, and a read-only rootfs. No daemon. No Docker required at runtime.
 
 - **Fast to start**: measured 4.2 ms startup overhead, 4.1 MiB extra RSS, 4.9 ms extra CPU on a 200 ms busy workload.

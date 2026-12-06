@@ -7,7 +7,7 @@ benchmark data rather than making unsupported claims.
 ## Before posting
 
 - [ ] CI badge is green on `master`
-- [ ] README shows the demo GIF
+- [ ] README has the benchmark table and article link
 - [ ] `v0.1.0` release is published
 - [ ] `pkg.go.dev/github.com/OUENWEI/mygobox` is indexed
 - [ ] GitHub topics and description are set
