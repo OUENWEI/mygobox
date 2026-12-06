@@ -4,6 +4,13 @@
 
 > 一个轻量的纯 Go 执行沙盒，给偶尔迷路的代码一个能跑完的地方。
 
+[![CI](https://github.com/OUENWEI/mygobox/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/OUENWEI/mygobox/actions/workflows/ci.yml)
+[![Go Reference](https://pkg.go.dev/badge/github.com/OUENWEI/mygobox.svg)](https://pkg.go.dev/github.com/OUENWEI/mygobox)
+[![Release](https://img.shields.io/github/v/release/OUENWEI/mygobox?display_name=tag)](https://github.com/OUENWEI/mygobox/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+![mygobox demo](docs/assets/demo.gif)
+
 `mygobox` 在独立的 namespaces 和 chroot 中运行一个静态 Linux 二进制，配合 cgroup v2、rlimit、预编译 seccomp 白名单、user namespace、capability drop 和只读 rootfs。无需守护进程，运行时不需要 Docker。
 
 - **启动快**：实测启动额外开销 4.2 ms，额外 RSS 4.1 MiB，200 ms busy 负载下额外 CPU 4.9 ms。
@@ -103,6 +110,8 @@ sudo /tmp/runner
 在可直接比较的纯 Go 实现中，`mygobox` 五项领先；限制响应基本持平。
 
 作为非纯 Go 参照，C 实现的 `isolate` 仍更快：2.1 ms / 2.9 MiB / 2.4 ms / 217.7 noop/s / 3884 MB/s。本轮它的限制响应均值被 100 ms 离群值拉高，中位数约 1003 ms。
+
+工程复盘见 [一个 4.2 ms 的纯 Go 沙盒](docs/BENCHMARK_STORY_zh.md)。
 
 ## 工作方式
 

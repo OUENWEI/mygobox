@@ -4,6 +4,13 @@
 
 > A small, pure-Go execution sandbox for code that sometimes gets lost.
 
+[![CI](https://github.com/OUENWEI/mygobox/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/OUENWEI/mygobox/actions/workflows/ci.yml)
+[![Go Reference](https://pkg.go.dev/badge/github.com/OUENWEI/mygobox.svg)](https://pkg.go.dev/github.com/OUENWEI/mygobox)
+[![Release](https://img.shields.io/github/v/release/OUENWEI/mygobox?display_name=tag)](https://github.com/OUENWEI/mygobox/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+![mygobox demo](docs/assets/demo.gif)
+
 `mygobox` runs a static Linux binary inside its own namespaces and chroot, with cgroup v2, rlimits, a precompiled seccomp allowlist, a user namespace, capability drop, and a read-only rootfs. No daemon. No Docker required at runtime.
 
 - **Fast to start**: measured 4.2 ms startup overhead, 4.1 MiB extra RSS, 4.9 ms extra CPU on a 200 ms busy workload.
@@ -103,6 +110,8 @@ The table below is the **core subset**: same host, same static Go workload, same
 `mygobox` leads the directly comparable pure-Go implementation in five tests; limit response is effectively tied.
 
 For reference, the C implementation `isolate` is still faster: 2.1 ms / 2.9 MiB / 2.4 ms / 217.7 noop/s / 3884 MB/s. Its limit-response mean in this run was inflated by 100 ms outliers; the median was about 1003 ms.
+
+The engineering write-up is in [A 4.2 ms pure-Go sandbox](docs/BENCHMARK_STORY.md).
 
 ## How it works
 

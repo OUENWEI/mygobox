@@ -1,0 +1,2 @@
+verdict=Success cpu=3.02ms memory=2228KB maxrss=2700KB
+hello from mygobox
