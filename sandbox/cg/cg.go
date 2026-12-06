@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"syscall"
 
 	"golang.org/x/sys/unix"
 )
@@ -29,7 +30,11 @@ func WriteFile(path string, name string, content string) error {
 }
 
 func CleanCgroup(cgroupPath string) {
+	// cgroupfs rejects unlink() of its virtual files, so os.RemoveAll often
+	// leaves the directory behind. rmdir is the operation that removes an
+	// empty cgroup.
 	_ = os.RemoveAll(cgroupPath)
+	_ = syscall.Rmdir(cgroupPath)
 }
 
 func Summary(path string) (uint64, error) {

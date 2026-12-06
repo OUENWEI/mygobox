@@ -2,7 +2,7 @@ package cpu
 
 import (
 	"fmt"
-	"mygobox/sandbox/cg"
+	"github.com/OUENWEI/mygobox/sandbox/cg"
 	"strconv"
 )
 

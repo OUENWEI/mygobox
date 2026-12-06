@@ -3,9 +3,10 @@ package cpu
 import (
 	"context"
 	"fmt"
-	"mygobox/sandbox/cg"
-	"mygobox/sandbox/public"
+	"github.com/OUENWEI/mygobox/sandbox/cg"
+	"github.com/OUENWEI/mygobox/sandbox/public"
 	"os/exec"
+	"path/filepath"
 	"strconv"
 	"sync"
 	"syscall"
@@ -41,7 +42,7 @@ func MonitorCPUTime(path string, limit uint64, ctx context.Context, wg *sync.Wai
 	ok := false
 	wg.Go(func() {
 		for {
-			values, err = cg.ReadCgroupValues(path)
+			values, err = cg.ReadCgroupValues(filepath.Join(path, "cpu.stat"))
 			if err != nil {
 				return
 			}

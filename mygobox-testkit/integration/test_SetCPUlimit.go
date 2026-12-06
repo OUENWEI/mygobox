@@ -7,8 +7,8 @@ import (
 	"syscall"
 	"time"
 
-	// 替换为你自己的 module 路径，比如 "github.com/yourname/mygobox/cpu"
-	"mygobox/sandbox/cpu"
+	"github.com/OUENWEI/mygobox/sandbox/cg"
+	"github.com/OUENWEI/mygobox/sandbox/cpu"
 )
 
 func main() {
@@ -23,13 +23,17 @@ func main() {
 	quota := 50000
 	groupName := "mygobox_test_spike"
 
-	cgroupPath, err := cpu.SetupCgroup(groupName, quota)
+	cgroupPath, err := cg.CreatPath(groupName)
 	if err != nil {
 		fmt.Printf("创建 Cgroup 失败: %v\n", err)
 		return
 	}
+	if err := cpu.SetupCgroup(cgroupPath, quota); err != nil {
+		fmt.Printf("配置 Cgroup 失败: %v\n", err)
+		return
+	}
 	// 确保程序退出时清理 Cgroup
-	defer cpu.CleanCgroup(cgroupPath)
+	defer cg.CleanCgroup(cgroupPath)
 	fmt.Printf("✅ Cgroup 创建成功: %s (配额: %d/100000 核心)\n", cgroupPath, quota)
 
 	// 2. 准备执行刚才写的 Python 多进程死循环脚本

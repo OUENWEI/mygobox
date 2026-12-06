@@ -1,44 +1,8 @@
-Go build outputs
-
-/bin/
-/dist/
-*.exe
-*.out
-
-Go profiling and coverage
-
-coverage.out
-coverage.html
-*.prof
-*.pprof
-
-Go workspace local files
-
-go.work.sum
-
-IDE
-
+.gocache/
+.gomodcache/
+.package-cache/
+dist/
+.dockerconfig/
 .idea/
-*.iml
-.vscode/
-
-Runtime output
-
-/bridge/
-
-Python temporary files
-
-pycache/
-*.py[cod]
-
-System files
-
-.DS_Store
-Thumbs.db
-
-Temporary files
-
-*.tmp
-*.swp
-*.swo
-*~
+.probe/
+bridge/

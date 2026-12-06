@@ -1,7 +1,7 @@
 package pids
 
 import (
-	"mygobox/sandbox/cg"
+	"github.com/OUENWEI/mygobox/sandbox/cg"
 	"path/filepath"
 	"strconv"
 )

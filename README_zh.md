@@ -1,40 +1,178 @@
 **[English](README.md) | [简体中文](README_zh.md)**
 
-# 🚀 mygobox: 轻量级代码执行与验证引擎
+# mygobox
 
-> 一个纯 Go 编写、毫秒级启动、零外部依赖的代码隔离执行与验证引擎。
+> 一个轻量的纯 Go 执行沙盒，给偶尔迷路的代码一个能跑完的地方。
 
-## 🎯 为什么需要这个项目？ (Why?)
+`mygobox` 在独立的 namespaces 和 chroot 中运行一个静态 Linux 二进制，配合 cgroup v2、rlimit、预编译 seccomp 白名单、user namespace、capability drop 和只读 rootfs。无需守护进程，运行时不需要 Docker。
 
-在当前的开发者生态中，执行不可信代码面临两难困境：
-1. **裸机运行极度危险**：AI 生成的代码、不知名的开源 Demo 可能包含恶意逻辑或死循环，直接运行会危及本地环境。
-2. **Docker 容器过于沉重**：为了验证几十行代码，启动 Docker 需要几百毫秒甚至数秒，且伴随高额的内存开销。
+- **启动快**：实测启动额外开销 4.2 ms，额外 RSS 4.1 MiB，200 ms busy 负载下额外 CPU 4.9 ms。
+- **体量小**：纯 Go 库，无 cgo，无后台服务。
+- **有数据**：benchmark、原始结果和图表都在 [`mygobox-testkit`](mygobox-testkit/README_zh.md)。
 
-本项目从底层内核出发，旨在填补这一空白，提供一种类似“安全执行舱”的极简体验。
+## 为什么是 mygobox？
 
-## ✨ 核心特性 (Features)
+在本地直接跑代码有风险，为了几行代码启动 Docker 又太重。`mygobox` 提供一个 Go 程序可以直接调用的 Linux 原生执行层，并显式暴露资源限制和边界。
 
-- **⚡ 毫秒级启动**：纯 Go 编写，无需守护进程，冷启动时间控制在 2ms-5ms 级别。
-- **🛡️ 双层资源控制**：
-  - 默认使用内核 `Rlimit`，实现轻量级的 CPU 总时间限制，防止死循环。
-  - 可选集成 `Cgroups v2`，实现精细的 CPU 占用率（Quota）控制，适合多租户云原生场景。
-- **🔌 高解耦架构**：沙盒执行与校验逻辑（Checker）完全分离。不仅适用于在线评测（OJ），还可作为通用验证工具。
-- **📦 零外部依赖**：单二进制文件即插即用，无需安装 Docker、containerd 等庞大组件。
+适合：
 
-## 🏗️ 适用场景 (Use Cases)
+- Go 服务执行半可信的用户代码片段；
+- OJ / 教学平台；
+- 需要本地可嵌入执行器的 AI 代码工具；
+- 想学习 Go + Linux 进程隔离的开发者。
 
-1. **在线评测系统 (OJ)**：提供极速、安全的底层评测沙盒。
-2. **AI 代码安全验证**：一键运行并验证大模型生成的代码片段。
-3. **本地开源 Demo 隔离**：安全地运行从 GitHub 拉取的不可信代码。
-4. **自动化教学平台**：为高校或培训机构提供轻量级的作业评测后端。
+它**不是** VM，也不是用来替代 gVisor/Firecracker 的敌对多租户方案。见[适用范围](#适用范围)。
 
-本项目致力于从底层构建一个极致轻量、高通用性的代码执行与验证引擎。整体演进方向分为四个核心模块：
+## 特性
 
-- [x] **1. CPU 限制 (CPU Limits)**：
-  实现内核级（Rlimit）与 Cgroups v2 双层的 CPU 资源控制。支持总时间限制防死机，以及可选的 CPU 核心配额（Quota）限制。
-- [ ] **2. RAM 限制 (Memory Limits)**：
-  结合 Rlimit 与 Cgroups 限制进程的最大物理内存与虚拟内存，防止内存泄漏或 OOM 导致宿主机崩溃。
-- [ ] **3. 沙盒隔离 (Sandbox Isolation)**：
-  基于 Linux Namespaces 技术，实现进程、网络、文件系统的彻底隔离，打造真正安全的“执行舱”。
-- [ ] **4. 执行与 I/O 控制 (Execution & I/O)**：
-  实现进程生命周期的精细化管理（如进程组强杀），以及 Stdio（标准输入输出）与文件读写的安全管道重定向。
+- **纯 Go，无 cgo**：单个静态二进制，无额外运行时。
+- **Linux 隔离**：PID / UTS / IPC / mount / network / user namespaces，chroot。
+- **资源控制**：cgroup v2 CPU quota、内存限制、PID 限制、rlimit、输出限制。
+- **生命周期控制**：超时、进程组清理、OOM 检测、输出捕获。
+- **默认加固**：seccomp 白名单、`no_new_privs`、capability drop、只读 rootfs；默认不暴露宿主文件系统和外网。
+- **低开销 I/O**：管道在 `exec` 前创建；输出有上限，并作为 bytes 返回。
+- **无守护进程**：`RunSandbox` 就是一个普通 Go 函数。
+
+## 快速开始
+
+要求：
+
+- Linux 5.7+，cgroup v2 和 user namespace 可用；
+- Go 1.27+ 构建；
+- root 或特权容器，用于 namespaces/chroot/cgroup；
+- **静态** workload 二进制；rootfs 中没有动态链接器。
+
+```go
+package main
+
+import (
+	"fmt"
+	"os"
+
+	engine "github.com/OUENWEI/mygobox/sandbox"
+	"github.com/OUENWEI/mygobox/sandbox/public"
+)
+
+func main() {
+	res := engine.RunSandbox(public.SandboxConfig{
+		Name:          "hello",
+		TimeLimitMs:   2000,
+		MemoryLimitMB: 128,
+		CPUQuota:      100000, // 1 CPU：每 100 ms 周期的 quota
+		OutputLimitKB: 64,
+		PidLimit:      16,
+		EnableNetwork: false,
+	}, "/tmp/hello")
+
+	fmt.Fprintf(os.Stderr, "verdict=%s cpu=%s maxrss=%dKB\n",
+		res.Verdict, res.TimeUsed, res.MaxRSSKB)
+	_, _ = os.Stdout.Write(res.Stdout)
+	_, _ = os.Stdout.Write(res.Stderr)
+}
+```
+
+当前从源码使用。在你的 `go.mod` 里：
+
+```go
+require github.com/OUENWEI/mygobox v0.0.0
+replace github.com/OUENWEI/mygobox => /path/to/mygobox
+```
+
+然后构建静态宿主程序：
+
+```bash
+CGO_ENABLED=0 go build -o /tmp/runner .
+sudo /tmp/runner
+```
+
+可运行示例在 [`examples/basic`](examples/basic)。完整配置、文件输入、stdin、结果码和排错见 **[USAGE_zh.md](USAGE_zh.md)**。
+
+## 核心测试数据
+
+下表是**核心子集**：同一宿主、同一静态 Go workload、同一套六项测试。完整数据、原始 JSON、图表和历史测试在 [`mygobox-testkit`](mygobox-testkit/README_zh.md)。
+
+| 测试 | mygobox | go-sandbox | bare baseline |
+|---|---:|---:|---:|
+| 启动额外开销 | **4.2 ms** | 7.0 ms | 0 |
+| 内存额外开销 | **4.1 MiB** | 8.8 MiB | 0 |
+| CPU 额外开销（200 ms busy） | **4.9 ms** | 7.5 ms | 0 |
+| 吞吐量（noop） | **130.7/s** | 60.1/s | 694.5/s |
+| I/O 读吞吐（32 MiB） | **3116 MB/s** | 2449 MB/s | 5369 MB/s |
+| 1 s 限制响应 | 1004.6 ms | 1004.9 ms | — |
+
+在可直接比较的纯 Go 实现中，`mygobox` 五项领先；限制响应基本持平。
+
+作为非纯 Go 参照，C 实现的 `isolate` 仍更快：2.1 ms / 2.9 MiB / 2.4 ms / 217.7 noop/s / 3884 MB/s。本轮它的限制响应均值被 100 ms 离群值拉高，中位数约 1003 ms。
+
+## 工作方式
+
+```text
+调用方
+  │
+  ├─ 创建 workspace + cgroup
+  ├─ 只读 bind mount workload、可选 CodePath、pre-exec launcher
+  ├─ clone3(CLONE_INTO_CGROUP) + namespaces + chroot + user namespace
+  ├─ launcher：no_new_privs → capability drop → seccomp → execve
+  └─ wait → 捕获 stdout/stderr → 读取 cgroup 统计/memory.events → 清理
+```
+
+当 `SeccompLauncher` 为空时，pre-exec launcher 就是当前二进制自身。这样库不需要额外依赖；外部 `seccomp-exec` 仍受支持。
+
+每次运行后都会清理 workspace 和 cgroup，不做长期驻留。
+
+## 配置一览
+
+| 字段 | 含义 |
+|---|---|
+| `Name` | 唯一沙盒名，用于 workspace 和 cgroup 路径 |
+| `TimeLimitMs` | 墙钟超时；没有无限安可 |
+| `MemoryLimitMB` | cgroup 内存限制 |
+| `CPUQuota` | cgroup `cpu.max` 每 100 ms 的 quota（100000 = 1 CPU） |
+| `OutputLimitKB` | stdout/stderr 上限 |
+| `PidLimit` | cgroup PID 上限 |
+| `CodePath` | 可选只读文件，暴露为 `/code.txt` |
+| `Stdin` | 可选 stdin reader |
+| `EnableNetwork` | 默认 `false`，使用新 network namespace |
+| `DisableSeccomp` | 不安全的兼容性 opt-out；默认开启 seccomp |
+| `DisableUserNS` | 不安全的兼容性 opt-out；默认开启 user namespace |
+
+细节和默认值见 [USAGE_zh.md](USAGE_zh.md)。
+
+## 适用范围
+
+默认配置面向半可信代码和纵深防御：seccomp、user namespace、capability drop、只读 rootfs，宿主 `/proc` 不可见，外网不可达。但它仍是基于 namespace 的沙盒，不是 VM。敌对多租户场景请使用更强的隔离方案。
+
+## 项目结构
+
+- `sandbox/` — 核心库。
+- `cmd/` — 辅助命令。
+- `mygobox-testkit/` — 配套数据模块：benchmark、原始结果、图表、报告。它不是通用测试框架，也不是独立发布产品。
+
+## 状态
+
+实验性项目。API 和默认值可能变化。数据来自当前 checkout，测试环境为 8 vCPU Linux 宿主。
+
+每次运行都会结束；这正是重点。
+
+## License
+
+MIT，见 [LICENSE](LICENSE)。
+
+## 致谢
+
+`mygobox` 建立在这些开源项目的工作之上：
+
+- [Go](https://go.dev/) — 语言、运行时和标准库（BSD-3-Clause）。
+- [elastic/go-seccomp-bpf](https://github.com/elastic/go-seccomp-bpf) — seccomp policy 组装与加载（Apache-2.0）。
+- [golang.org/x/sys](https://pkg.go.dev/golang.org/x/sys) — Linux syscall 封装（BSD-3-Clause）。
+- [golang.org/x/net](https://pkg.go.dev/golang.org/x/net) — BPF 指令组装（BSD-3-Clause）。
+- [Moby/Docker default seccomp profile](https://github.com/moby/profiles) — allow-list 数据来源（Apache-2.0）。
+
+[`mygobox-testkit`](mygobox-testkit/README_zh.md) 的对比测试还受益于
+[go-sandbox](https://github.com/criyle/go-sandbox)、
+[go-judge](https://github.com/criyle/go-judge)、
+[isolate](https://github.com/ioi/isolate) 和
+[nsjail](https://github.com/google/nsjail)。它们是对比对象，不是运行时依赖；
+感谢这些项目的维护者让测量成为可能。
+
+感谢所有为本项目提供依赖、工具和参考工作的维护者与贡献者。
