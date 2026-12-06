@@ -109,7 +109,6 @@ The table below is the **core subset**: same host, same static Go workload, same
 
 For reference, the C implementation `isolate` is still faster: 2.1 ms / 2.9 MiB / 2.4 ms / 217.7 noop/s / 3884 MB/s. Its limit-response mean in this run was inflated by 100 ms outliers; the median was about 1003 ms.
 
-The engineering write-up is in [A 4.2 ms pure-Go sandbox](docs/BENCHMARK_STORY.md).
 
 ## How it works
 

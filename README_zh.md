@@ -109,7 +109,6 @@ sudo /tmp/runner
 
 作为非纯 Go 参照，C 实现的 `isolate` 仍更快：2.1 ms / 2.9 MiB / 2.4 ms / 217.7 noop/s / 3884 MB/s。本轮它的限制响应均值被 100 ms 离群值拉高，中位数约 1003 ms。
 
-工程复盘见 [一个 4.2 ms 的纯 Go 沙盒](docs/BENCHMARK_STORY_zh.md)。
 
 ## 工作方式
 
