@@ -5,7 +5,7 @@
 > A small, pure-Go execution sandbox for code that sometimes gets lost.
 
 [![CI](https://github.com/OUENWEI/mygobox/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/OUENWEI/mygobox/actions/workflows/ci.yml)
-[![Go Reference](https://pkg.go.dev/badge/github.com/OUENWEI/mygobox.svg)](https://pkg.go.dev/github.com/OUENWEI/mygobox)
+[![Go 1.27](https://img.shields.io/badge/go-1.27-00ADD8.svg)](go.mod)
 [![Release](https://img.shields.io/github/v/release/OUENWEI/mygobox?display_name=tag)](https://github.com/OUENWEI/mygobox/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
