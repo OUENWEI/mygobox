@@ -119,6 +119,8 @@
 | `docs/PERFORMANCE_REPORT.md` | 完整性能报告 |
 | `docs/SECURITY_REPORT.md` | 完整安全报告 |
 | `docs/DATA_VERIFICATION.md` | 独立的算术/统计校验文稿 |
+| `docs/DATA_VERIFICATION.pdf` | 校验文稿 PDF 版 |
+| `docs/GO_JUDGE_REPORT.md` | 修补后的 go-judge fallback 测试报告 |
 | `benchmark/verify_results.py` | 仅依赖标准库的校验脚本 |
 
 ## 构建与运行

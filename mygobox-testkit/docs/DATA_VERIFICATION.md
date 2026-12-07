@@ -15,7 +15,7 @@
 - 结果是随机抽样总体的无偏估计；
 - 差异具有频率学派意义上的显著性；
 - 结果可以外推到其他内核、CPU、cgroup 配置或并发负载；
-- go-judge 有可比较数据。
+- stock go-judge 有可比较数据（只有 fallback 补充数据）。
 
 ## 2. 数据源
 
@@ -179,25 +179,29 @@ STATUS PASS
 - 结果依赖内核、CPU 频率、宿主负载和页面缓存；
 - 没有做随机化顺序或盲测；
 - 没有做多重比较校正；
-- 没有把 go-judge 纳入；不能假设缺失值。
+- stock go-judge 未纳入；只有 fallback 补充数据，不能假设 stock 表现。
 
-## 12. go-judge 尝试记录
+## 12. go-judge fallback 数据
 
-本环境尝试了 `criyle/go-judge:v1.14.2`：
-
-- 服务端可以启动；
-- `/run` 执行 `/bin/echo` 返回内部错误：
+本环境无法运行 stock `criyle/go-judge:v1.14.2`：
 
 ```text
 execve: start: /bin/echo: clone: resource temporarily unavailable
 ```
 
-- 使用 `-pre-fork 0`、`--cgroupns=host`、`--pids-limit=-1` 后仍复现；
-- 因此没有 go-judge 数据，也没有做插值或替代。
+为取得可比记录，使用关闭 clone3 probe 的本地构建，走 go-judge 自带的 fallback 路径。详细说明和原始数据见 [`GO_JUDGE_REPORT.md`](GO_JUDGE_REPORT.md)。
 
-这意味着：
+| 测试 | go-judge fallback | 说明 |
+|---|---:|---|
+| startup API wall | 18.969 ms | baseline 1.232 ms；额外 17.737 ms |
+| memory | 1.201 MiB | API-reported；不是进程树额外开销 |
+| CPU run time | 202.022 ms | 200 ms busy |
+| CPU minus baseline | -0.319 ms | 计量口径不同，不直接排名 |
+| throughput | 57.037 noop/s | 6 批 × 20 次 |
+| I/O | 1187.966 MB/s | 32 MiB bind mount |
+| limit response | 1019.178 ms | 1 s CPU/clock limit |
 
-> 当前只能确认“在可测的纯 Go 实现中，mygobox 领先 go-sandbox”；不能确认包含 go-judge 的完整排名。
+这是 **fallback 模式**，不是镜像中的 stock 二进制。它支持“在实测的 Go 原生实现中，mygobox 的启动/吞吐/I/O 领先”，但不能证明 stock go-judge 在 clone3 可用宿主上的表现。
 
 ## 13. 独立复核步骤
 
@@ -217,7 +221,9 @@ execve: start: /bin/echo: clone: resource temporarily unavailable
 - 均值可由原始记录复算；
 - mygobox 相对 go-sandbox 的五项差异有方向一致的 bootstrap 区间；
 - 限制响应无法区分；
-- go-judge 缺失，完整 Go 原生排名不能下结论；
+- go-judge 只有 fallback 数据；stock go-judge 在本环境不可运行；
+- 可比较的启动、吞吐、I/O 由 mygobox 领先；
+- CPU 和内存的计量口径不同，不能据此宣布这两项的完整排名；
 - 结果只支持“本次测试配置下的性能描述”，不支持普遍性能声明。
 
 ---
