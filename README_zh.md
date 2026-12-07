@@ -9,6 +9,11 @@
 [![Release](https://img.shields.io/github/v/release/OUENWEI/mygobox?display_name=tag)](https://github.com/OUENWEI/mygobox/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
+## 相关项目
+
+- [`mygobox-runner`](https://github.com/OUENWEI/mygobox-runner) — 官方高层 Go API。
+- [`mygobox-testkit`](https://github.com/OUENWEI/mygobox-testkit) — benchmark、安全测试和原始数据仓库。
+
 `mygobox` 在独立的 namespaces 和 chroot 中运行一个静态 Linux 二进制，配合 cgroup v2、rlimit、预编译 seccomp 白名单、user namespace、capability drop 和只读 rootfs。无需守护进程，运行时不需要 Docker。
 
 > 想用更完整的高层 API，请看单独维护的官方项目 [`mygobox-runner`](https://github.com/OUENWEI/mygobox-runner)。

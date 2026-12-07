@@ -9,6 +9,11 @@
 [![Release](https://img.shields.io/github/v/release/OUENWEI/mygobox?display_name=tag)](https://github.com/OUENWEI/mygobox/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
+## Related projects
+
+- [`mygobox-runner`](https://github.com/OUENWEI/mygobox-runner) — official high-level Go API.
+- [`mygobox-testkit`](https://github.com/OUENWEI/mygobox-testkit) — benchmark, security, and raw data repository.
+
 `mygobox` runs a static Linux binary inside its own namespaces and chroot, with cgroup v2, rlimits, a precompiled seccomp allowlist, a user namespace, capability drop, and a read-only rootfs. No daemon. No Docker required at runtime.
 
 > Need a higher-level, batteries-included API? See the separate official project [`mygobox-runner`](https://github.com/OUENWEI/mygobox-runner).
