@@ -88,7 +88,7 @@ func main() {
 ```
 
 ```bash
-go get github.com/OUENWEI/mygobox@v0.2.0
+go get github.com/OUENWEI/mygobox@v0.3.0
 ```
 
 ### B. Official runner API
@@ -122,7 +122,7 @@ func main() {
 ```
 
 ```bash
-go get github.com/OUENWEI/mygobox-runner@v0.1.0
+go get github.com/OUENWEI/mygobox-runner@v0.1.1
 ```
 
 Both host programs run as root:

@@ -88,7 +88,7 @@ func main() {
 ```
 
 ```bash
-go get github.com/OUENWEI/mygobox@v0.2.0
+go get github.com/OUENWEI/mygobox@v0.3.0
 ```
 
 ### B. 使用官方 runner API
@@ -122,7 +122,7 @@ func main() {
 ```
 
 ```bash
-go get github.com/OUENWEI/mygobox-runner@v0.1.0
+go get github.com/OUENWEI/mygobox-runner@v0.1.1
 ```
 
 两种方式的宿主程序都需要 root：
