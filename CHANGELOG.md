@@ -3,6 +3,17 @@
 All notable changes to `mygobox` are documented here. This project is
 pre-1.0; APIs and defaults may change.
 
+## [0.3.0] - 2026-12-08
+
+### Repository split
+
+- Moved the benchmark/security data appendix to the separate
+  `github.com/OUENWEI/mygobox-testkit` repository.
+- Core source archive no longer contains Dockerfiles, Python harnesses,
+  benchmark binaries, or large raw-data fixtures.
+- Core CI and packaging now operate on the core module only.
+- The public core API is unchanged from v0.2.0.
+
 ## [0.2.0] - 2026-12-07
 
 ### Runner-facing primitives

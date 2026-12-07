@@ -15,7 +15,7 @@
 
 - **Fast to start**: measured 4.2 ms startup overhead, 4.1 MiB extra RSS, 4.9 ms extra CPU on a 200 ms busy workload.
 - **Small surface**: pure Go library, no cgo, no background service.
-- **Data included**: benchmarks and raw evidence live in [`mygobox-testkit`](mygobox-testkit/README.md).
+- **Data**: benchmarks and raw evidence live in [`mygobox-testkit`](https://github.com/OUENWEI/mygobox-testkit).
 
 ## Why mygobox?
 
@@ -136,7 +136,7 @@ A runnable direct example is in [`examples/basic`](examples/basic). For runner-s
 
 ## Core test data
 
-The table below is the **core subset**: same host, same static Go workload, same six tests. Full data, raw JSON, charts, and historical runs are in [`mygobox-testkit`](mygobox-testkit/README.md).
+The table below is the **core subset**: same host, same static Go workload, same six tests. Full data, raw JSON, charts, and historical runs are in [`mygobox-testkit`](https://github.com/OUENWEI/mygobox-testkit).
 
 | Test | mygobox | go-sandbox | bare baseline |
 |---|---:|---:|---:|
@@ -147,7 +147,7 @@ The table below is the **core subset**: same host, same static Go workload, same
 | I/O read (32 MiB) | 3116 MB/s | 2449 MB/s | 5369 MB/s |
 | 1 s limit response | 1004.6 ms | 1004.9 ms | — |
 
-Values are descriptive measurements from the same host and workload; this table does not establish a ranking. Definitions, raw data, and the separate warm-service reference are in [`mygobox-testkit`](mygobox-testkit/README.md).
+Values are descriptive measurements from the same host and workload; this table does not establish a ranking. Definitions, raw data, and the separate warm-service reference are in [`mygobox-testkit`](https://github.com/OUENWEI/mygobox-testkit).
 
 
 ## How it works
@@ -192,7 +192,7 @@ The default configuration is designed for semi-trusted code and defense in depth
 
 - `sandbox/` — core library.
 - `cmd/` — helper commands.
-- `mygobox-testkit/` — companion data module: benchmarks, raw results, charts, reports. It is not a general-purpose testing framework and not a separately released product.
+- [`mygobox-testkit`](https://github.com/OUENWEI/mygobox-testkit) — separate repository for benchmarks, raw results, charts and reports. It is not part of the core library.
 
 ## Status
 
@@ -214,7 +214,7 @@ MIT. See [LICENSE](LICENSE).
 - [golang.org/x/net](https://pkg.go.dev/golang.org/x/net) — BPF instruction assembly (BSD-3-Clause).
 - [Moby/Docker default seccomp profile](https://github.com/moby/profiles) — source of the allow-list data (Apache-2.0).
 
-The comparison harness in [`mygobox-testkit`](mygobox-testkit/README.md) also benefits from
+The comparison harness in [`mygobox-testkit`](https://github.com/OUENWEI/mygobox-testkit) also benefits from
 [go-sandbox](https://github.com/criyle/go-sandbox),
 [go-judge](https://github.com/criyle/go-judge),
 [isolate](https://github.com/ioi/isolate), and

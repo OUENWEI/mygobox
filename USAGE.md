@@ -214,14 +214,14 @@ Both stdout and stderr are captured. Keep `OutputLimitKB` small for untrusted ou
 
 ## 8. Testing and data
 
-The benchmark and security evidence live in [`mygobox-testkit`](mygobox-testkit/README.md). The core API test can be as small as:
+The benchmark and security evidence live in [`mygobox-testkit`](https://github.com/OUENWEI/mygobox-testkit). The core API test can be as small as:
 
 ```bash
 CGO_ENABLED=0 go build ./...
 go test ./...
 ```
 
-To reproduce the six-test comparison, follow [mygobox-testkit/README.md](mygobox-testkit/README.md).
+To reproduce the six-test comparison, follow [mygobox-testkit](https://github.com/OUENWEI/mygobox-testkit).
 
 ## 9. Scope
 

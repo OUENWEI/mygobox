@@ -15,7 +15,7 @@
 
 - **启动快**：实测启动额外开销 4.2 ms，额外 RSS 4.1 MiB，200 ms busy 负载下额外 CPU 4.9 ms。
 - **体量小**：纯 Go 库，无 cgo，无后台服务。
-- **有数据**：benchmark、原始结果和图表都在 [`mygobox-testkit`](mygobox-testkit/README_zh.md)。
+- **数据**：benchmark、原始结果和图表都在 [`mygobox-testkit`](https://github.com/OUENWEI/mygobox-testkit)。
 
 ## 为什么是 mygobox？
 
@@ -136,7 +136,7 @@ sudo /tmp/runner
 
 ## 核心测试数据
 
-下表是**核心子集**：同一宿主、同一静态 Go workload、同一套六项测试。完整数据、原始 JSON、图表和历史测试在 [`mygobox-testkit`](mygobox-testkit/README_zh.md)。
+下表是**核心子集**：同一宿主、同一静态 Go workload、同一套六项测试。完整数据、原始 JSON、图表和历史测试在 [`mygobox-testkit`](https://github.com/OUENWEI/mygobox-testkit)。
 
 | 测试 | mygobox | go-sandbox | bare baseline |
 |---|---:|---:|---:|
@@ -147,7 +147,7 @@ sudo /tmp/runner
 | I/O 读吞吐（32 MiB） | 3116 MB/s | 2449 MB/s | 5369 MB/s |
 | 1 s 限制响应 | 1004.6 ms | 1004.9 ms | — |
 
-表中是同一宿主、同一负载下的描述性测量值，不构成排名。定义、原始数据和单独的 warm-service 参照见 [`mygobox-testkit`](mygobox-testkit/README_zh.md)。
+表中是同一宿主、同一负载下的描述性测量值，不构成排名。定义、原始数据和单独的 warm-service 参照见 [`mygobox-testkit`](https://github.com/OUENWEI/mygobox-testkit)。
 
 
 ## 工作方式
@@ -192,7 +192,7 @@ sudo /tmp/runner
 
 - `sandbox/` — 核心库。
 - `cmd/` — 辅助命令。
-- `mygobox-testkit/` — 配套数据模块：benchmark、原始结果、图表、报告。它不是通用测试框架，也不是独立发布产品。
+- [`mygobox-testkit`](https://github.com/OUENWEI/mygobox-testkit) — 独立仓库，存放 benchmark、原始结果、图表和报告；不属于核心库。
 
 ## 状态
 
@@ -214,7 +214,7 @@ MIT，见 [LICENSE](LICENSE)。
 - [golang.org/x/net](https://pkg.go.dev/golang.org/x/net) — BPF 指令组装（BSD-3-Clause）。
 - [Moby/Docker default seccomp profile](https://github.com/moby/profiles) — allow-list 数据来源（Apache-2.0）。
 
-[`mygobox-testkit`](mygobox-testkit/README_zh.md) 的对比测试还受益于
+[`mygobox-testkit`](https://github.com/OUENWEI/mygobox-testkit) 的对比测试还受益于
 [go-sandbox](https://github.com/criyle/go-sandbox)、
 [go-judge](https://github.com/criyle/go-judge)、
 [isolate](https://github.com/ioi/isolate) 和

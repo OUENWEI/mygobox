@@ -24,7 +24,7 @@ is covered by the same upstream license for the data.
 
 ## Test and benchmark tooling
 
-`mygobox-testkit` also uses or compares against:
+The separate `mygobox-testkit` repository also uses or compares against:
 
 | Project | Use | Upstream |
 |---|---|---|
@@ -42,5 +42,5 @@ release archives. Refer to each upstream project for its license.
 
 ## Thanks
 
-See the acknowledgements section of `README.md` and `mygobox-testkit/README.md`
+See the acknowledgements section of `README.md` and the separate `mygobox-testkit` repository
 for the maintainers and projects this work relies on.

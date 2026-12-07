@@ -17,9 +17,7 @@ jobs:
         with:
           go-version: '1.27.x'
           cache: true
-          cache-dependency-path: |
-            go.sum
-            mygobox-testkit/go.sum
+          cache-dependency-path: go.sum
 
       - name: Build core
         run: go build ./...
@@ -30,6 +28,3 @@ jobs:
       - name: Test core
         run: go test ./...
 
-      - name: Build testkit
-        working-directory: mygobox-testkit
-        run: go build ./...

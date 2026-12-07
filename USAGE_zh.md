@@ -210,14 +210,14 @@ stdout 和 stderr 都会被捕获。对不可信输出请把 `OutputLimitKB` 设
 
 ## 8. 测试与数据
 
-benchmark、原始数据和安全测试证据在 [`mygobox-testkit`](mygobox-testkit/README_zh.md)。核心 API 的最小检查：
+benchmark、原始数据和安全测试证据在 [`mygobox-testkit`](https://github.com/OUENWEI/mygobox-testkit)。核心 API 的最小检查：
 
 ```bash
 CGO_ENABLED=0 go build ./...
 go test ./...
 ```
 
-复现六项对比请按 [mygobox-testkit/README_zh.md](mygobox-testkit/README_zh.md) 操作。
+复现六项对比请按 [mygobox-testkit](https://github.com/OUENWEI/mygobox-testkit) 操作。
 
 ## 9. 适用范围
 

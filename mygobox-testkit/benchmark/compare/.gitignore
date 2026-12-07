@@ -1,6 +1,0 @@
-src/
-bin/
-buildlogs/
-.gomodcache/
-.gocache/
-results/
