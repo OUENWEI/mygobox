@@ -98,16 +98,14 @@ The table below is the **core subset**: same host, same static Go workload, same
 
 | Test | mygobox | go-sandbox | bare baseline |
 |---|---:|---:|---:|
-| Startup overhead | **4.2 ms** | 7.0 ms | 0 |
-| Extra memory | **4.1 MiB** | 8.8 MiB | 0 |
-| Extra CPU (200 ms busy) | **4.9 ms** | 7.5 ms | 0 |
-| Throughput (noop) | **130.7/s** | 60.1/s | 694.5/s |
-| I/O read (32 MiB) | **3116 MB/s** | 2449 MB/s | 5369 MB/s |
+| Startup overhead | 4.2 ms | 7.0 ms | 0 |
+| Extra memory | 4.1 MiB | 8.8 MiB | 0 |
+| Extra CPU (200 ms busy) | 4.9 ms | 7.5 ms | 0 |
+| Throughput (noop) | 130.7/s | 60.1/s | 694.5/s |
+| I/O read (32 MiB) | 3116 MB/s | 2449 MB/s | 5369 MB/s |
 | 1 s limit response | 1004.6 ms | 1004.9 ms | — |
 
-`mygobox` leads the directly comparable pure-Go implementation in five tests; limit response is effectively tied.
-
-For reference, the C implementation `isolate` is still faster: 2.1 ms / 2.9 MiB / 2.4 ms / 217.7 noop/s / 3884 MB/s. Its limit-response mean in this run was inflated by 100 ms outliers; the median was about 1003 ms.
+Values are descriptive measurements from the same host and workload; this table does not establish a ranking. Definitions, raw data, and the separate warm-service reference are in [`mygobox-testkit`](mygobox-testkit/README.md).
 
 
 ## How it works

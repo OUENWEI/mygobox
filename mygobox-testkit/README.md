@@ -40,12 +40,12 @@ is better for throughput and I/O.
 
 | Test | mygobox | go-sandbox | isolate | nsjail | bare baseline |
 |---|---:|---:|---:|---:|---:|
-| Startup overhead (ms) | **4.2** | 7.0 | 2.1 | 4.5 | 0 |
-| Extra memory (MiB) | **4.1** | 8.8 | 2.9 | 8.3 | 0 |
-| Extra CPU, 200 ms busy (ms) | **4.9** | 7.5 | 2.4 | 4.8 | 0 |
-| Throughput (noop/s) | **130.7** | 60.1 | 217.7 | 102.7 | 694.5 |
-| I/O read, 32 MiB (MB/s) | **3116.2** | 2449.1 | 3883.6 | 1906.3 | 5368.6 |
-| 1 s limit response (ms) | **1004.6** | 1004.9 | 1042.2* | 1009.2 | — |
+| Startup overhead (ms) | 4.2 | 7.0 | 2.1 | 4.5 | 0 |
+| Extra memory (MiB) | 4.1 | 8.8 | 2.9 | 8.3 | 0 |
+| Extra CPU, 200 ms busy (ms) | 4.9 | 7.5 | 2.4 | 4.8 | 0 |
+| Throughput (noop/s) | 130.7 | 60.1 | 217.7 | 102.7 | 694.5 |
+| I/O read, 32 MiB (MB/s) | 3116.2 | 2449.1 | 3883.6 | 1906.3 | 5368.6 |
+| 1 s limit response (ms) | 1004.6 | 1004.9 | 1042.2* | 1009.2 | — |
 
 \* isolate had three ~1102 ms outliers in this run; its median was about
 1003 ms. The table reports the mean.
@@ -54,12 +54,12 @@ is better for throughput and I/O.
 
 | Test | mygobox | go-sandbox | baseline |
 |---|---:|---:|---:|
-| Startup overhead (ms) | **4.2** | 7.0 | 0 |
-| Extra memory (MiB) | **4.1** | 8.8 | 0 |
-| Extra CPU (ms) | **4.9** | 7.5 | 0 |
-| Throughput (noop/s) | **130.7** | 60.1 | 694.5 |
-| I/O read (MB/s) | **3116.2** | 2449.1 | 5368.6 |
-| 1 s limit response (ms) | **1004.6** | 1004.9 | — |
+| Startup overhead (ms) | 4.2 | 7.0 | 0 |
+| Extra memory (MiB) | 4.1 | 8.8 | 0 |
+| Extra CPU (ms) | 4.9 | 7.5 | 0 |
+| Throughput (noop/s) | 130.7 | 60.1 | 694.5 |
+| I/O read (MB/s) | 3116.2 | 2449.1 | 5368.6 |
+| 1 s limit response (ms) | 1004.6 | 1004.9 | — |
 
 - Raw summary: [`benchmark/compare/results/purego_summary.md`](benchmark/compare/results/purego_summary.md)
 - Charts: [`purego_lines.png`](benchmark/compare/results/purego_lines.png), [`purego_bars.png`](benchmark/compare/results/purego_bars.png)

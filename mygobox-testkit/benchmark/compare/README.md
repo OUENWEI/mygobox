@@ -21,12 +21,12 @@
 
 | 测试 | mygobox | go-sandbox | isolate | nsjail | bare baseline |
 |---|---:|---:|---:|---:|---:|
-| 启动额外开销 (ms，越低越好) | 4.2 | 7.0 | **2.1** | 4.5 | 0 |
-| 内存额外开销 (MiB，越低越好) | 4.1 | 8.8 | **2.9** | 8.3 | 0 |
-| CPU 额外开销 (ms，越低越好) | 4.9 | 7.5 | **2.4** | 4.8 | 0 |
-| 吞吐量 (runs/s，越高越好) | 130.7 | 60.1 | **217.7** | 102.7 | 694.5 |
-| I/O 读吞吐 (MB/s，越高越好) | 3116.2 | 2449.1 | **3883.6** | 1906.3 | 5368.6 |
-| 资源限制响应 (ms，越低越好) | 1004.6 | 1004.9 | 1042.2* | 1009.2 | — |
+| 启动额外开销 (ms) | 4.2 | 7.0 | 2.1 | 4.5 | 0 |
+| 内存额外开销 (MiB) | 4.1 | 8.8 | 2.9 | 8.3 | 0 |
+| CPU 额外开销 (ms) | 4.9 | 7.5 | 2.4 | 4.8 | 0 |
+| 吞吐量 (runs/s) | 130.7 | 60.1 | 217.7 | 102.7 | 694.5 |
+| I/O 读吞吐 (MB/s) | 3116.2 | 2449.1 | 3883.6 | 1906.3 | 5368.6 |
+| 资源限制响应 (ms) | 1004.6 | 1004.9 | 1042.2* | 1009.2 | — |
 
 \* isolate 本轮有 3 次约 1102 ms 离群值，中位数约 1003 ms。
 
@@ -36,13 +36,12 @@
 - **限制响应**：busy 死循环，配置 1 s CPU/真实时间限制；数值是返回墙钟（含启动）。
 - 折线图展示逐轮值，柱状图展示均值；完整定义见 `results/summary.md`。
 
-## 结论
+## 数据说明
 
-- **isolate** 在启动、内存、CPU、吞吐、I/O、限制响应上均第一，符合 C 实现 + 单 CLI 的设计。
-- **go-sandbox** 的进程树内存最高、启动和吞吐最弱；它的 `runprog` 还要创建 container init。
-- **mygobox** 在安全默认下：启动 +4.2 ms、内存 +4.1 MiB、CPU +4.9 ms、吞吐 130.7/s、I/O 3116 MB/s、限制响应 1004.6 ms；相对最初的 +24.4 ms CPU、662 MB/s I/O 已分别改善约 80% 和 4.7x。
-- **nsjail** 位于中间：CPU +4.8 ms、吞吐 102.7/s、内存 +8.3 MiB。
-- 四个系统的隔离强度/默认配置并不完全等价（go-sandbox 用 container runner；isolate/nsjail 用各自 CLI；mygobox 用 Go API），这是“各自默认配置下的执行开销”而非严格隔离强度对比。
+- 表中是均值；启动/内存/CPU 相对同轮 bare baseline，吞吐/I/O 为原始吞吐，限制响应为墙钟。
+- 每个系统使用自身默认配置和进程模型，数值只描述本环境下的执行开销。
+- isolate/nsjail 是 C/C++ CLI；mygobox/go-sandbox 是 Go 实现；go-judge 是 warm service。
+- 不同类别不合并为 cold-start 排名；详见环境说明与原始数据。
 
 ## mygobox 本轮修改
 
@@ -55,12 +54,12 @@
 | seccomp | 默认关闭 | **默认开启，313 条预编译 BPF** |
 | 权限 | UID 0 + 全 capability | **user namespace + cap drop** |
 | 默认 rootfs | 可写 | **只读** |
-| CPU 额外开销 (200 ms busy) | +24.4 ms | **+4.9 ms** |
-| I/O 读吞吐 | 662 MB/s | **3116 MB/s** |
-| 吞吐量 | 74.5/s | **130.7/s** |
-| 内存额外开销 | 6.6 MiB | **4.1 MiB** |
-| 启动额外开销 | +4.9 ms | **+4.2 ms** |
-| 限制响应 | 1012.3 ms | **1004.6 ms** |
+| CPU 额外开销 (200 ms busy) | +24.4 ms | +4.9 ms |
+| I/O 读吞吐 | 662 MB/s | 3116 MB/s |
+| 吞吐量 | 74.5/s | 130.7/s |
+| 内存额外开销 | 6.6 MiB | 4.1 MiB |
+| 启动额外开销 | +4.9 ms | +4.2 ms |
+| 限制响应 | 1012.3 ms | 1004.6 ms |
 
 Seccomp-BPF 使用 Moby/Docker 默认 profile（amd64 允许项）+ 少量高危 syscall 硬拒绝，由 `sandbox/seccomp` 实现；默认 re-exec 自身作为 pre-exec launcher，`cmd/seccomp-exec` 仍可作为外部 helper。默认还启用 user namespace、capability drop、`no_new_privs` 和只读 rootfs。安全测试与残余风险见根目录 `SECURITY_REPORT.md`。
 
@@ -75,22 +74,17 @@ Seccomp-BPF 使用 Moby/Docker 默认 profile（amd64 允许项）+ 少量高危
 
 | 测试 | mygobox（daemonless） | go-sandbox（daemonless） | go-judge fallback（warm） | baseline |
 |---|---:|---:|---:|---:|
-| 启动额外开销 (ms) | 4.2 | 7.0 | **1.5** | 0 |
+| 启动额外开销 (ms) | 4.2 | 7.0 | 1.5 | 0 |
 | 内存额外开销 (MiB) | 4.1 | 8.8 | 1.2* | 0 |
 | CPU 额外开销 (ms) | 4.9 | 7.5 | -0.3* | 0 |
-| 吞吐量 (runs/s) | 130.7 | 60.1 | **338.6** | 694.5 |
-| I/O 读吞吐 (MB/s) | **3116.2** | 2449.1 | 2925.3† | 5368.6 |
-| 资源限制响应 (ms) | **1004.6** | 1004.9 | 1010.5 | — |
+| 吞吐量 (runs/s) | 130.7 | 60.1 | 338.6 | 694.5 |
+| I/O 读吞吐 (MB/s) | 3116.2 | 2449.1 | 2925.3† | 5368.6 |
+| 资源限制响应 (ms) | 1004.6 | 1004.9 | 1010.5 | — |
 
 \* go-judge 的 memory/CPU 计量口径与 mygobox 不同，不直接排名。
 † go-judge 第二次 I/O 为 4059.5 MB/s，和 mygobox 有重叠。
 
-go-judge 是 **warm service**（启动时 prefork 容器），mygobox/go-sandbox 是 **daemonless、每轮新进程**。两类不能合并成 cold-start 排名：
-
-- daemonless：mygobox 启动/吞吐/I/O 均第一；
-- warm service：go-judge 的请求延迟和吞吐第一；
-- 限制响应 mygobox 略优；
-- CPU/内存口径不同，不排名。
+go-judge 是 warm service（启动时 prefork 容器），mygobox/go-sandbox 是 daemonless、每轮新进程。两类分别列在表中，不合并成 cold-start 排名；CPU 与内存的计量口径也不同。
 
 详见 [GO_JUDGE_REPORT.md](../../docs/GO_JUDGE_REPORT.md) 和 [ENVIRONMENT.md](ENVIRONMENT.md)。
 
@@ -108,7 +102,7 @@ go-judge 是 **warm service**（启动时 prefork 容器），mygobox/go-sandbox
 | go-sandbox | `69b1a35`，`cmd/runprog -runner container` |
 | isolate | 2.7，`ab9bd12` |
 | nsjail | `5074e64`，cgroup v2 `--detect_cgroupv2` |
-| go-judge | 容器 init 不可用，无数据 |
+| go-judge | fallback warm-service 数据见上 |
 | 内核 | 7.0.0-44-generic |
 | CPU | 8 vCPU（共享宿主） |
 

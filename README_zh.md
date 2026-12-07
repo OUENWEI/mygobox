@@ -98,16 +98,14 @@ sudo /tmp/runner
 
 | 测试 | mygobox | go-sandbox | bare baseline |
 |---|---:|---:|---:|
-| 启动额外开销 | **4.2 ms** | 7.0 ms | 0 |
-| 内存额外开销 | **4.1 MiB** | 8.8 MiB | 0 |
-| CPU 额外开销（200 ms busy） | **4.9 ms** | 7.5 ms | 0 |
-| 吞吐量（noop） | **130.7/s** | 60.1/s | 694.5/s |
-| I/O 读吞吐（32 MiB） | **3116 MB/s** | 2449 MB/s | 5369 MB/s |
+| 启动额外开销 | 4.2 ms | 7.0 ms | 0 |
+| 内存额外开销 | 4.1 MiB | 8.8 MiB | 0 |
+| CPU 额外开销（200 ms busy） | 4.9 ms | 7.5 ms | 0 |
+| 吞吐量（noop） | 130.7/s | 60.1/s | 694.5/s |
+| I/O 读吞吐（32 MiB） | 3116 MB/s | 2449 MB/s | 5369 MB/s |
 | 1 s 限制响应 | 1004.6 ms | 1004.9 ms | — |
 
-在可直接比较的纯 Go 实现中，`mygobox` 五项领先；限制响应基本持平。
-
-作为非纯 Go 参照，C 实现的 `isolate` 仍更快：2.1 ms / 2.9 MiB / 2.4 ms / 217.7 noop/s / 3884 MB/s。本轮它的限制响应均值被 100 ms 离群值拉高，中位数约 1003 ms。
+表中是同一宿主、同一负载下的描述性测量值，不构成排名。定义、原始数据和单独的 warm-service 参照见 [`mygobox-testkit`](mygobox-testkit/README_zh.md)。
 
 
 ## 工作方式
