@@ -40,12 +40,21 @@
 
 ## 快速开始
 
+`mygobox` 提供两种调用方式：
+
+- **A. 直接调用核心 API**：完全控制 `SandboxConfig`。
+- **B. 使用官方 runner API**：推荐多数 Go 服务使用，自动处理默认值、清理和结构化结果。
+
+官方高层 API 是单独的项目：[mygobox-runner](https://github.com/OUENWEI/mygobox-runner)。
+
 要求：
 
 - Linux 5.7+，cgroup v2 和 user namespace 可用；
 - Go 1.27+ 构建；
 - root 或特权容器，用于 namespaces/chroot/cgroup；
 - **静态** workload 二进制；rootfs 中没有动态链接器。
+
+### A. 直接调用核心 API
 
 ```go
 package main
@@ -76,21 +85,52 @@ func main() {
 }
 ```
 
-当前从源码使用。在你的 `go.mod` 里：
-
-```go
-require github.com/OUENWEI/mygobox v0.0.0
-replace github.com/OUENWEI/mygobox => /path/to/mygobox
+```bash
+go get github.com/OUENWEI/mygobox@v0.2.0
 ```
 
-然后构建静态宿主程序：
+### B. 使用官方 runner API
+
+```go
+package main
+
+import (
+	"fmt"
+	"time"
+
+	"github.com/OUENWEI/mygobox-runner"
+)
+
+func main() {
+	r, err := runner.New(
+		runner.WithTimeout(2*time.Second),
+		runner.WithMemoryLimitMB(128),
+	)
+	if err != nil {
+		panic(err)
+	}
+
+	res, err := r.Run(runner.Request{Binary: "/tmp/hello"})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Printf("verdict=%s wall=%s\n", res.Verdict, res.WallTime)
+	fmt.Print(string(res.Stdout))
+}
+```
+
+```bash
+go get github.com/OUENWEI/mygobox-runner@v0.1.0
+```
+
+两种方式的宿主程序都需要 root：
 
 ```bash
 CGO_ENABLED=0 go build -o /tmp/runner .
 sudo /tmp/runner
 ```
 
-可运行示例在 [`examples/basic`](examples/basic)。完整配置、文件输入、stdin、结果码和排错见 **[USAGE_zh.md](USAGE_zh.md)**。
+可直接运行的核心示例在 [`examples/basic`](examples/basic)。runner 的 argv、stdin、`/work`、输出文件和取消用法见 [mygobox-runner](https://github.com/OUENWEI/mygobox-runner)。完整核心配置见 **[USAGE_zh.md](USAGE_zh.md)**。
 
 ## 核心测试数据
 

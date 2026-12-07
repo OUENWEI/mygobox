@@ -40,12 +40,21 @@ It is **not** a VM, and it is not intended to replace gVisor/Firecracker for hos
 
 ## Quick start
 
+Two supported ways to call `mygobox`:
+
+- **A. Direct core API** — full control over `SandboxConfig`.
+- **B. Official runner API** — recommended for most Go services; it handles defaults, cleanup and structured results.
+
+The official higher-level API lives in a separate project: [mygobox-runner](https://github.com/OUENWEI/mygobox-runner).
+
 Requirements:
 
 - Linux 5.7+ with cgroup v2 and user namespaces;
 - Go 1.27+ to build;
 - root or a privileged container for namespaces/chroot/cgroup;
 - a **static** workload binary; the rootfs contains no dynamic loader.
+
+### A. Direct core API
 
 ```go
 package main
@@ -76,21 +85,52 @@ func main() {
 }
 ```
 
-The module is currently consumed from source. In your `go.mod`:
-
-```go
-require github.com/OUENWEI/mygobox v0.0.0
-replace github.com/OUENWEI/mygobox => /path/to/mygobox
+```bash
+go get github.com/OUENWEI/mygobox@v0.2.0
 ```
 
-Then build a static host program:
+### B. Official runner API
+
+```go
+package main
+
+import (
+	"fmt"
+	"time"
+
+	"github.com/OUENWEI/mygobox-runner"
+)
+
+func main() {
+	r, err := runner.New(
+		runner.WithTimeout(2*time.Second),
+		runner.WithMemoryLimitMB(128),
+	)
+	if err != nil {
+		panic(err)
+	}
+
+	res, err := r.Run(runner.Request{Binary: "/tmp/hello"})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Printf("verdict=%s wall=%s\n", res.Verdict, res.WallTime)
+	fmt.Print(string(res.Stdout))
+}
+```
+
+```bash
+go get github.com/OUENWEI/mygobox-runner@v0.1.0
+```
+
+Both host programs run as root:
 
 ```bash
 CGO_ENABLED=0 go build -o /tmp/runner .
 sudo /tmp/runner
 ```
 
-A runnable example is in [`examples/basic`](examples/basic). For the full configuration reference, file input, stdin, result codes, and troubleshooting, see **[USAGE.md](USAGE.md)**.
+A runnable direct example is in [`examples/basic`](examples/basic). For runner-specific argv, stdin, `/work`, output files and cancellation, see [mygobox-runner](https://github.com/OUENWEI/mygobox-runner). For the full core configuration reference, see **[USAGE.md](USAGE.md)**.
 
 ## Core test data
 
