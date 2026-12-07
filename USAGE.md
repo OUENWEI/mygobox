@@ -85,7 +85,31 @@ CGO_ENABLED=0 go build -o /tmp/runner .
 sudo /tmp/runner
 ```
 
-The workload is executed as `/app` inside the sandbox. It receives no extra arguments.
+The workload is executed as `/app` inside the sandbox. Extra arguments are passed through `SandboxConfig.Args`.
+
+### Direct call, context call, and higher-level API
+
+`RunSandbox` is the blocking, background-context form:
+
+```go
+res := engine.RunSandbox(cfg, "/tmp/hello")
+```
+
+Use `RunSandboxContext` when the host needs cancellation:
+
+```go
+ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+defer cancel()
+
+res := engine.RunSandboxContext(ctx, cfg, "/tmp/hello")
+if res.Verdict == "Canceled" {
+    // ctx.Err() is context.Canceled or context.DeadlineExceeded
+}
+```
+
+Both return `public.Result`; cancellation is a verdict, not a Go error. If you want
+defaults, cleanup, typed results and the official higher-level API, use
+[`mygobox-runner`](https://github.com/OUENWEI/mygobox-runner).
 
 ## 4. Configuration reference
 
@@ -104,7 +128,6 @@ The workload is executed as `/app` inside the sandbox. It receives no extra argu
 | `WorkDirFiles` | `map[string][]byte` | Optional initial regular files under `/work`; relative paths only. |
 | `WorkDirLimitKB` | `int64` | Total input/output cap for `/work`; default 1024 KiB. |
 | `EnableNetwork` | `bool` | If false (default), the workload gets a new network namespace with no external route. |
-| `Result.WorkDirFiles` | `map[string][]byte` | Collected regular files left under `/work`. |
 | `EnableCoreDump` | `bool` | Enable core dumps inside the sandbox. |
 | `CoreFileLimit` | `int64` | Core file size limit used with `EnableCoreDump`. |
 | `DisableSeccomp` | `bool` | **Unsafe compatibility opt-out.** Default is seccomp enabled. |
@@ -120,11 +143,12 @@ The workload is executed as `/app` inside the sandbox. It receives no extra argu
 
 | Field | Meaning |
 |---|---|
-| `Verdict` | `Success`, `Time Limit Exceeded`, `Runtime Error`, `Output Limit Exceeded`, `memory oom killed`, `IO stopped`, or `System Error` |
+| `Verdict` | `Success`, `Time Limit Exceeded`, `Canceled`, `Runtime Error`, `Output Limit Exceeded`, `memory oom killed`, `IO stopped`, or `System Error` |
 | `Stdout` / `Stderr` | Captured output, capped by `OutputLimitKB` |
 | `TimeUsed` | CPU time from `rusage` |
 | `MemoryUsed` | cgroup `memory.peak` in KiB |
 | `MaxRSSKB` | peak RSS reported by `rusage`, in KiB |
+| `WorkDirFiles` | regular files left under `/work`, keyed by relative path; present only when workdir is enabled |
 
 Common setup errors:
 
@@ -136,6 +160,14 @@ Common setup errors:
 
 ## 6. Input and output
 
+### Arguments
+
+```go
+cfg.Args = []string{"--mode", "fast"}
+```
+
+The workload receives them as `argv[1:]`; no shell is involved.
+
 ### Read-only file
 
 ```go
@@ -143,6 +175,22 @@ cfg.CodePath = "/path/to/input.txt"
 ```
 
 Inside the workload it appears as `/code.txt`. It is a read-only bind mount, not a copy. The source file must remain present for the duration of the run.
+
+### Writable /work
+
+```go
+cfg.WorkDir = true
+cfg.WorkDirFiles = map[string][]byte{
+    "input.txt": []byte("1 2 3\n"),
+}
+cfg.WorkDirLimitKB = 1024
+```
+
+`/work` is the only writable directory in the rootfs. Input keys must be
+relative paths; absolute paths and `..` are rejected. After the run,
+`res.WorkDirFiles` contains regular files left under `/work` (relative,
+slash-separated keys). The input and output total is capped by
+`WorkDirLimitKB`; the default is 1024 KiB. Symlinks are not collected.
 
 ### Stdin
 
@@ -156,10 +204,10 @@ Both stdout and stderr are captured. Keep `OutputLimitKB` small for untrusted ou
 
 ## 7. Runtime constraints
 
-- **Rootfs is read-only.** The workload cannot create files under `/`. There is currently no writable-workdir field; do not design a workload that needs to write inside the sandbox.
+- **Rootfs is read-only except `/work`.** `/work` is writable only when `WorkDir` is enabled (or `WorkDirFiles` is non-empty).
 - **No `/proc` and no `/sys`.** Go programs that require `/proc` will fail.
 - **No dynamic loader.** Workloads must be static (`CGO_ENABLED=0` is the easy path).
-- **No arguments.** The workload is executed as `/app` with no additional argv.
+- **Arguments are supported** through `SandboxConfig.Args`; there is no shell, so pass each argument separately.
 - **Default network is off.** `EnableNetwork: false` creates a new, isolated network namespace. Setting it to `true` leaves the caller's network namespace visible; use it only when the workload intentionally needs host/container networking.
 - **Root is required** for cgroup/mount/chroot operations.
 - **The default launcher is the host binary itself.** Build it static, or set `SeccompLauncher` to a static helper.

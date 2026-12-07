@@ -85,7 +85,31 @@ CGO_ENABLED=0 go build -o /tmp/runner .
 sudo /tmp/runner
 ```
 
-workload 在沙盒内以 `/app` 执行，不会收到额外参数。
+workload 在沙盒内以 `/app` 执行。额外参数通过 `SandboxConfig.Args` 传入。
+
+### 直接调用、Context 调用和官方高层 API
+
+`RunSandbox` 是阻塞、使用 background context 的形式：
+
+```go
+res := engine.RunSandbox(cfg, "/tmp/hello")
+```
+
+宿主需要取消时使用 `RunSandboxContext`：
+
+```go
+ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+defer cancel()
+
+res := engine.RunSandboxContext(ctx, cfg, "/tmp/hello")
+if res.Verdict == "Canceled" {
+    // ctx.Err() 是 context.Canceled 或 context.DeadlineExceeded
+}
+```
+
+两者都返回 `public.Result`；取消是 verdict，不是 Go error。
+如果希望自动处理默认值、清理、结构化结果，使用官方高层 API：
+[`mygobox-runner`](https://github.com/OUENWEI/mygobox-runner)。
 
 ## 4. 配置字段
 
@@ -98,7 +122,11 @@ workload 在沙盒内以 `/app` 执行，不会收到额外参数。
 | `OutputLimitKB` | `int64` | stdout/stderr 总上限；超出返回 `Output Limit Exceeded`。 |
 | `PidLimit` | `uint64` | cgroup `pids.max`。要给 Go runtime 的线程留足数量。 |
 | `CodePath` | `string` | 可选宿主文件，只读 bind mount 为 `/code.txt`。 |
+| `Args` | `[]string` | 可选 argv，传给 workload 的 `argv[1:]`。 |
 | `Stdin` | `io.Reader` | 可选 stdin。 |
+| `WorkDir` | `bool` | 为 true 时创建可写 `/work`。 |
+| `WorkDirFiles` | `map[string][]byte` | `/work` 的初始普通文件；只接受相对路径。 |
+| `WorkDirLimitKB` | `int64` | `/work` 输入/输出总上限，默认 1024 KiB。 |
 | `EnableNetwork` | `bool` | 默认 false，使用无外网路由的新 network namespace。 |
 | `EnableCoreDump` | `bool` | 是否允许 core dump。 |
 | `CoreFileLimit` | `int64` | core 文件大小限制。 |
@@ -115,11 +143,12 @@ workload 在沙盒内以 `/app` 执行，不会收到额外参数。
 
 | 字段 | 含义 |
 |---|---|
-| `Verdict` | `Success`、`Time Limit Exceeded`、`Runtime Error`、`Output Limit Exceeded`、`memory oom killed`、`IO stopped` 或 `System Error` |
+| `Verdict` | `Success`、`Time Limit Exceeded`、`Canceled`、`Runtime Error`、`Output Limit Exceeded`、`memory oom killed`、`IO stopped` 或 `System Error` |
 | `Stdout` / `Stderr` | 捕获的输出，受 `OutputLimitKB` 限制 |
 | `TimeUsed` | `rusage` 的 CPU 时间 |
 | `MemoryUsed` | cgroup `memory.peak`，单位 KiB |
 | `MaxRSSKB` | `rusage` 峰值 RSS，单位 KiB |
+| `WorkDirFiles` | `/work` 下保留的普通文件；key 是相对路径；仅启用 workdir 时存在 |
 
 常见初始化错误：
 
@@ -131,6 +160,14 @@ workload 在沙盒内以 `/app` 执行，不会收到额外参数。
 
 ## 6. 输入与输出
 
+### 参数
+
+```go
+cfg.Args = []string{"--mode", "fast"}
+```
+
+它们作为 workload 的 `argv[1:]` 传入，不经过 shell。
+
 ### 只读文件
 
 ```go
@@ -138,6 +175,18 @@ cfg.CodePath = "/path/to/input.txt"
 ```
 
 在 workload 内表现为 `/code.txt`，是只读 bind mount，不是复制。运行期间源文件必须存在。
+
+### 可写 /work
+
+```go
+cfg.WorkDir = true
+cfg.WorkDirFiles = map[string][]byte{
+    "input.txt": []byte("1 2 3\n"),
+}
+cfg.WorkDirLimitKB = 1024
+```
+
+`/work` 是 rootfs 中唯一可写目录。输入 key 必须是相对路径；绝对路径和 `..` 会被拒绝。运行结束后，`res.WorkDirFiles` 返回 `/work` 下保留的普通文件（相对路径、斜杠分隔）。输入和输出总量受 `WorkDirLimitKB` 限制，默认 1024 KiB；不收集符号链接。
 
 ### Stdin
 
@@ -151,10 +200,10 @@ stdout 和 stderr 都会被捕获。对不可信输出请把 `OutputLimitKB` 设
 
 ## 7. 运行限制
 
-- **rootfs 只读**：workload 不能在 `/` 下创建文件。目前没有可写 workdir 字段，不要设计需要写沙盒内文件的 workload。
+- **rootfs 除 `/work` 外只读**：只有启用 `WorkDir`（或提供 `WorkDirFiles`）时，`/work` 才可写。
 - **没有 `/proc`、`/sys`**：依赖 `/proc` 的 Go 程序会失败。
 - **没有动态链接器**：workload 必须静态链接，`CGO_ENABLED=0` 是最简单的方式。
-- **没有参数**：workload 以 `/app` 执行，不附加 argv。
+- **支持参数**：通过 `SandboxConfig.Args` 传入，不经过 shell，每个参数单独传递。
 - **默认关闭网络**：`EnableNetwork: false` 会创建新的隔离 network namespace；设为 `true` 则不再创建新 netns，workload 会看到调用方的网络。只有确实需要宿主/容器网络时才这样做。
 - **需要 root**：cgroup/mount/chroot 操作需要权限。
 - **默认 launcher 是宿主二进制自身**：请静态链接，或把 `SeccompLauncher` 指向一个静态 helper。

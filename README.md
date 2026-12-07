@@ -11,6 +11,8 @@
 
 `mygobox` runs a static Linux binary inside its own namespaces and chroot, with cgroup v2, rlimits, a precompiled seccomp allowlist, a user namespace, capability drop, and a read-only rootfs. No daemon. No Docker required at runtime.
 
+> Need a higher-level, batteries-included API? See the separate official project [`mygobox-runner`](https://github.com/OUENWEI/mygobox-runner).
+
 - **Fast to start**: measured 4.2 ms startup overhead, 4.1 MiB extra RSS, 4.9 ms extra CPU on a 200 ms busy workload.
 - **Small surface**: pure Go library, no cgo, no background service.
 - **Data included**: benchmarks and raw evidence live in [`mygobox-testkit`](mygobox-testkit/README.md).

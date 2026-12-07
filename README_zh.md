@@ -11,6 +11,8 @@
 
 `mygobox` 在独立的 namespaces 和 chroot 中运行一个静态 Linux 二进制，配合 cgroup v2、rlimit、预编译 seccomp 白名单、user namespace、capability drop 和只读 rootfs。无需守护进程，运行时不需要 Docker。
 
+> 想用更完整的高层 API，请看单独维护的官方项目 [`mygobox-runner`](https://github.com/OUENWEI/mygobox-runner)。
+
 - **启动快**：实测启动额外开销 4.2 ms，额外 RSS 4.1 MiB，200 ms busy 负载下额外 CPU 4.9 ms。
 - **体量小**：纯 Go 库，无 cgo，无后台服务。
 - **有数据**：benchmark、原始结果和图表都在 [`mygobox-testkit`](mygobox-testkit/README_zh.md)。
