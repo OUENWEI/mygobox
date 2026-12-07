@@ -9,9 +9,9 @@
 5. I/O 读吞吐
 6. 资源限制响应时间
 
-> **go-judge 未纳入最终数据**：`criyle/go-judge:v1.14.2`（以及从同版本源码构建的 server + init）在本环境的容器 init 阶段失败，执行 `/bin/echo` 也返回
-> `execve: recvReply send msg: write unixpacket @: sendmsg: bad file descriptor`。
-> 这是被测项目在当前内核/嵌套特权容器下的运行问题，不是 benchmark 负载差异；因此没有伪造数据。
+> **go-judge 数据来自一致的 fallback 环境**：`criyle/go-judge:v1.14.2`（以及从同版本源码构建的 server + init）在本环境的容器 init 阶段失败，执行 `/bin/echo` 也返回
+> `execve: start: /bin/echo: clone: resource temporarily unavailable`。
+> 一致环境中的本地 fallback 数据见 [GO_JUDGE_REPORT.md](../docs/GO_JUDGE_REPORT.md)。
 
 ![六项测试折线图](results/comparison_lines.png)
 
@@ -70,19 +70,22 @@ Seccomp-BPF 使用 Moby/Docker 默认 profile（amd64 允许项）+ 少量高危
 
 - **mygobox**：Go 实现，seccomp 白名单；
 - **go-sandbox**：Go 实现，`runprog` container runner；
-- **go-judge**：纯 Go，但服务端 container init 在本环境不可用，无数据；
+- **go-judge**：纯 Go；stock 服务端在本环境不可用，fallback 一致环境数据见下方；
 - gVisor 虽为 Go 实现，但不是轻量级，不纳入。
 
-| 测试 | mygobox | go-sandbox | baseline |
-|---|---:|---:|---:|
-| 启动额外开销 (ms) | **4.2** | 7.0 | 0 |
-| 内存额外开销 (MiB) | **4.1** | 8.8 | 0 |
-| CPU 额外开销 (ms) | **4.9** | 7.5 | 0 |
-| 吞吐量 (runs/s) | **130.7** | 60.1 | 694.5 |
-| I/O 读吞吐 (MB/s) | **3116.2** | 2449.1 | 5368.6 |
-| 资源限制响应 (ms) | **1004.6** | 1004.9 | — |
+| 测试 | mygobox | go-sandbox | go-judge fallback | baseline |
+|---|---:|---:|---:|---:|
+| 启动额外开销 (ms) | 4.2 | 7.0 | **1.5** | 0 |
+| 内存额外开销 (MiB) | 4.1 | 8.8 | 1.2* | 0 |
+| CPU 额外开销 (ms) | 4.9 | 7.5 | -0.3* | 0 |
+| 吞吐量 (runs/s) | 130.7 | 60.1 | **338.6** | 694.5 |
+| I/O 读吞吐 (MB/s) | **3116.2** | 2449.1 | 2925.3† | 5368.6 |
+| 资源限制响应 (ms) | **1004.6** | 1004.9 | 1010.5 | — |
 
-mygobox 在启动、内存、CPU、吞吐、I/O 五项领先；限制响应与 go-sandbox 基本持平（1004.6 vs 1004.9 ms）。
+\* go-judge 的 memory/CPU 计量口径与 mygobox 不同，不直接排名。
+† go-judge 第二次 I/O 为 4059.5 MB/s，和 mygobox 有重叠。
+
+在一致环境中：启动和吞吐由 go-judge fallback 领先，mygobox 第二；I/O 在 mygobox 与 go-judge 之间重叠；限制响应 mygobox 略优。详见 [GO_JUDGE_REPORT.md](../../docs/GO_JUDGE_REPORT.md) 和 [ENVIRONMENT.md](ENVIRONMENT.md)。
 
 ![纯 Go 六项测试折线图](results/purego_lines.png)
 

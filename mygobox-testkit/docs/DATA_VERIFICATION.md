@@ -181,7 +181,7 @@ STATUS PASS
 - 没有做多重比较校正；
 - stock go-judge 未纳入；只有 fallback 补充数据，不能假设 stock 表现。
 
-## 12. go-judge fallback 数据
+## 12. go-judge fallback 数据（一致环境）
 
 本环境无法运行 stock `criyle/go-judge:v1.14.2`：
 
@@ -189,19 +189,25 @@ STATUS PASS
 execve: start: /bin/echo: clone: resource temporarily unavailable
 ```
 
-为取得可比记录，使用关闭 clone3 probe 的本地构建，走 go-judge 自带的 fallback 路径。详细说明和原始数据见 [`GO_JUDGE_REPORT.md`](GO_JUDGE_REPORT.md)。
+在 `sandbox-compare:go-judge` 中，go-judge 使用关闭 clone3 probe 的本地构建和自带 fallback 路径；服务器与其它系统共享同一个 workload、I/O 文件和 cgroup 配置。详细说明见 [`GO_JUDGE_REPORT.md`](GO_JUDGE_REPORT.md)。
 
 | 测试 | go-judge fallback | 说明 |
 |---|---:|---|
-| startup API wall | 18.969 ms | baseline 1.232 ms；额外 17.737 ms |
-| memory | 1.201 MiB | API-reported；不是进程树额外开销 |
-| CPU run time | 202.022 ms | 200 ms busy |
-| CPU minus baseline | -0.319 ms | 计量口径不同，不直接排名 |
-| throughput | 57.037 noop/s | 6 批 × 20 次 |
-| I/O | 1187.966 MB/s | 32 MiB bind mount |
-| limit response | 1019.178 ms | 1 s CPU/clock limit |
+| startup API wall | 2.778 ms | baseline 1.232 ms；额外 1.546 ms |
+| memory | 1.247 MiB | API-reported；不是进程树额外开销 |
+| CPU run time | 202.066 ms | 200 ms busy |
+| CPU minus baseline | -0.275 ms | 计量口径不同，不直接排名 |
+| throughput | 338.551 noop/s | 6 批 × 20 次 |
+| I/O | 2925.268 MB/s | 第二次 4059.48；方差较大 |
+| limit response | 1010.471 ms | 1 s CPU/clock limit |
 
-这是 **fallback 模式**，不是镜像中的 stock 二进制。它支持“在实测的 Go 原生实现中，mygobox 的启动/吞吐/I/O 领先”，但不能证明 stock go-judge 在 clone3 可用宿主上的表现。
+这是一致环境中的 **fallback 模式**，不是 stock 二进制。它表明：
+
+- 启动和吞吐：go-judge fallback 第一，mygobox 第二，go-sandbox 第三；
+- I/O：mygobox 与 go-judge 有重叠，go-sandbox 较低；
+- 限制响应：mygobox 略优；
+- CPU/内存：口径不同，不能据此排名；
+- stock go-judge 仍无数据。
 
 ## 13. 独立复核步骤
 
@@ -222,7 +228,9 @@ execve: start: /bin/echo: clone: resource temporarily unavailable
 - mygobox 相对 go-sandbox 的五项差异有方向一致的 bootstrap 区间；
 - 限制响应无法区分；
 - go-judge 只有 fallback 数据；stock go-judge 在本环境不可运行；
-- 可比较的启动、吞吐、I/O 由 mygobox 领先；
+- 可比较的启动、吞吐由 go-judge fallback 领先，mygobox 第二、go-sandbox 第三；
+- I/O 在 mygobox 与 go-judge 之间有重叠，go-sandbox 较低；
+- 限制响应 mygobox 略优；
 - CPU 和内存的计量口径不同，不能据此宣布这两项的完整排名；
 - 结果只支持“本次测试配置下的性能描述”，不支持普遍性能声明。
 
