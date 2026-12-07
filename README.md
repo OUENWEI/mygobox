@@ -18,7 +18,7 @@
 
 > Need a higher-level, batteries-included API? See the separate official project [`mygobox-runner`](https://github.com/OUENWEI/mygobox-runner).
 
-- **Fast to start**: measured 4.2 ms startup overhead, 4.1 MiB extra RSS, 4.9 ms extra CPU on a 200 ms busy workload.
+- **Fast to start (cold, daemonless)**: measured 4.2 ms startup overhead, 4.1 MiB extra RSS, 4.9 ms extra CPU on a 200 ms busy workload.
 - **Small surface**: pure Go library, no cgo, no background service.
 - **Data**: benchmarks and raw evidence live in [`mygobox-testkit`](https://github.com/OUENWEI/mygobox-testkit).
 
@@ -141,7 +141,7 @@ A runnable direct example is in [`examples/basic`](examples/basic). For runner-s
 
 ## Core test data
 
-The table below is the **core subset**: same host, same static Go workload, same six tests. Full data, raw JSON, charts, and historical runs are in [`mygobox-testkit`](https://github.com/OUENWEI/mygobox-testkit).
+The table below is the **cold per-run daemonless subset**: same host, same static Go workload, same six tests. It does not include the warm-service reference. Full data, raw JSON, charts, and historical runs are in [`mygobox-testkit`](https://github.com/OUENWEI/mygobox-testkit).
 
 | Test | mygobox | go-sandbox | bare baseline |
 |---|---:|---:|---:|

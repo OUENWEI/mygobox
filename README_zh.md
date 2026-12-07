@@ -18,7 +18,7 @@
 
 > 想用更完整的高层 API，请看单独维护的官方项目 [`mygobox-runner`](https://github.com/OUENWEI/mygobox-runner)。
 
-- **启动快**：实测启动额外开销 4.2 ms，额外 RSS 4.1 MiB，200 ms busy 负载下额外 CPU 4.9 ms。
+- **启动快（cold、daemonless）**：实测启动额外开销 4.2 ms，额外 RSS 4.1 MiB，200 ms busy 负载下额外 CPU 4.9 ms。
 - **体量小**：纯 Go 库，无 cgo，无后台服务。
 - **数据**：benchmark、原始结果和图表都在 [`mygobox-testkit`](https://github.com/OUENWEI/mygobox-testkit)。
 
@@ -141,7 +141,7 @@ sudo /tmp/runner
 
 ## 核心测试数据
 
-下表是**核心子集**：同一宿主、同一静态 Go workload、同一套六项测试。完整数据、原始 JSON、图表和历史测试在 [`mygobox-testkit`](https://github.com/OUENWEI/mygobox-testkit)。
+下表是 **cold per-run、daemonless 子集**：同一宿主、同一静态 Go workload、同一套六项测试；不包含 warm-service 参照。完整数据、原始 JSON、图表和历史测试在 [`mygobox-testkit`](https://github.com/OUENWEI/mygobox-testkit)。
 
 | 测试 | mygobox | go-sandbox | bare baseline |
 |---|---:|---:|---:|
