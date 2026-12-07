@@ -3,6 +3,20 @@
 All notable changes to `mygobox` are documented here. This project is
 pre-1.0; APIs and defaults may change.
 
+## [0.2.0] - 2026-12-07
+
+### Runner-facing primitives
+
+- `SandboxConfig.Args` passes argv to the workload.
+- `SandboxConfig.WorkDir` creates a writable `/work` directory.
+- `SandboxConfig.WorkDirFiles` seeds `/work` from relative-path byte maps.
+- `SandboxConfig.WorkDirLimitKB` bounds input/output collection.
+- `Result.WorkDirFiles` returns regular files left under `/work`.
+- `RunSandboxContext` cancels a running sandbox via cgroup kill.
+- `Canceled` verdict for context cancellation.
+
+The existing `RunSandbox` API is unchanged and uses a background context.
+
 ## [0.1.0] - 2026-12-06
 
 Initial source release of the pure-Go execution sandbox.

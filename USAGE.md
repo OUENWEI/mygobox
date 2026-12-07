@@ -98,8 +98,13 @@ The workload is executed as `/app` inside the sandbox. It receives no extra argu
 | `OutputLimitKB` | `int64` | Combined stdout/stderr cap. Exceeding it yields `Output Limit Exceeded`. |
 | `PidLimit` | `uint64` | cgroup pids.max. Use a value large enough for the Go runtime's threads. |
 | `CodePath` | `string` | Optional host file bind-mounted read-only as `/code.txt`. |
+| `Args` | `[]string` | Optional argv passed to the workload as `argv[1:]`. |
 | `Stdin` | `io.Reader` | Optional stdin. |
+| `WorkDir` | `bool` | If true, creates a writable `/work` directory. |
+| `WorkDirFiles` | `map[string][]byte` | Optional initial regular files under `/work`; relative paths only. |
+| `WorkDirLimitKB` | `int64` | Total input/output cap for `/work`; default 1024 KiB. |
 | `EnableNetwork` | `bool` | If false (default), the workload gets a new network namespace with no external route. |
+| `Result.WorkDirFiles` | `map[string][]byte` | Collected regular files left under `/work`. |
 | `EnableCoreDump` | `bool` | Enable core dumps inside the sandbox. |
 | `CoreFileLimit` | `int64` | Core file size limit used with `EnableCoreDump`. |
 | `DisableSeccomp` | `bool` | **Unsafe compatibility opt-out.** Default is seccomp enabled. |

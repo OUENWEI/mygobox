@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"os/exec"
@@ -23,6 +24,13 @@ import (
 )
 
 func RunSandbox(cfg public.SandboxConfig, binPath string) public.Result {
+	return RunSandboxContext(context.Background(), cfg, binPath)
+}
+
+func RunSandboxContext(ctx context.Context, cfg public.SandboxConfig, binPath string) public.Result {
+	if err := ctx.Err(); err != nil {
+		return public.Result{Verdict: string(public.CanceledSign)}
+	}
 	if cfg.Name == "" || cfg.Name == "." || strings.ContainsAny(cfg.Name, "/\\") || strings.Contains(cfg.Name, "..") {
 		return public.Result{Verdict: "System Error", Stderr: []byte("invalid sandbox name")}
 	}
@@ -36,6 +44,31 @@ func RunSandbox(cfg public.SandboxConfig, binPath string) public.Result {
 		return public.Result{Verdict: "System Error", Stderr: []byte("failed to create workspace")}
 	}
 	defer os.RemoveAll(workspaceDir)
+
+	seccompOn := !cfg.DisableSeccomp
+	userNSOn := !cfg.DisableUserNS
+
+	workDir := ""
+	if cfg.WorkDir || len(cfg.WorkDirFiles) > 0 {
+		workDir = filepath.Join(workspaceDir, "work")
+		if err := os.MkdirAll(workDir, 0700); err != nil {
+			return public.Result{Verdict: "System Error", Stderr: []byte("failed to create workdir")}
+		}
+		hostUID, hostGID := 0, 0
+		if userNSOn {
+			hostUID, hostGID = 100000, 100000
+		}
+		if err := os.Chown(workDir, hostUID, hostGID); err != nil {
+			return public.Result{Verdict: "System Error", Stderr: []byte("failed to own workdir")}
+		}
+		limitKB := cfg.WorkDirLimitKB
+		if limitKB <= 0 {
+			limitKB = 1024
+		}
+		if err := writeWorkFiles(workDir, cfg.WorkDirFiles, limitKB*1024, hostUID, hostGID); err != nil {
+			return public.Result{Verdict: "System Error", Stderr: []byte(err.Error())}
+		}
+	}
 	var appMount, codeMount, launcherMount string
 	defer func() {
 		if launcherMount != "" {
@@ -103,11 +136,9 @@ func RunSandbox(cfg public.SandboxConfig, binPath string) public.Result {
 	}
 	defer cgroupDir.Close()
 
-	seccompOn := !cfg.DisableSeccomp
-	userNSOn := !cfg.DisableUserNS
-
 	var cmd *exec.Cmd
-	cmd = exec.Command("/"+launcherName, "/app")
+	launchArgs := append([]string{"/app"}, cfg.Args...)
+	cmd = exec.Command("/"+launcherName, launchArgs...)
 	cmd.Dir = "/"
 	// Do not inherit launcher-control variables from the caller: otherwise a
 	// caller-controlled environment could disable the default seccomp filter.
@@ -177,7 +208,11 @@ func RunSandbox(cfg public.SandboxConfig, binPath string) public.Result {
 
 	select {
 	case <-timeoutTimer.C:
-		status = "Time Limit Exceeded"
+		status = string(public.TimeSign)
+		cg.KillProcess(pid)
+		ioFinished = waitIO(ioDoneChan, 3*time.Second)
+	case <-ctx.Done():
+		status = string(public.CanceledSign)
 		cg.KillProcess(pid)
 		ioFinished = waitIO(ioDoneChan, 3*time.Second)
 	case <-ioDoneChan:
@@ -218,14 +253,92 @@ func RunSandbox(cfg public.SandboxConfig, binPath string) public.Result {
 		}
 	}
 
-	return public.Result{
-		Verdict:    status,
-		Stdout:     stdout,
-		Stderr:     stderr,
-		TimeUsed:   usedTime,
-		MemoryUsed: usedMem,
-		MaxRSSKB:   maxRSSKB,
+	var outputFiles map[string][]byte
+	if workDir != "" {
+		limitKB := cfg.WorkDirLimitKB
+		if limitKB <= 0 {
+			limitKB = 1024
+		}
+		outputFiles, _ = collectWorkDir(workDir, limitKB*1024)
 	}
+
+	return public.Result{
+		Verdict:      status,
+		Stdout:       stdout,
+		Stderr:       stderr,
+		TimeUsed:     usedTime,
+		MemoryUsed:   usedMem,
+		MaxRSSKB:     maxRSSKB,
+		WorkDirFiles: outputFiles,
+	}
+}
+
+func safeWorkPath(root, name string) (string, error) {
+	name = filepath.Clean(name)
+	if name == "." || filepath.IsAbs(name) || name == ".." || strings.HasPrefix(name, ".."+string(filepath.Separator)) {
+		return "", fmt.Errorf("invalid workdir file %q", name)
+	}
+	path := filepath.Join(root, name)
+	rel, err := filepath.Rel(root, path)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return "", fmt.Errorf("invalid workdir file %q", name)
+	}
+	return path, nil
+}
+
+func writeWorkFiles(root string, files map[string][]byte, limit int64, uid, gid int) error {
+	var total int64
+	for name, data := range files {
+		path, err := safeWorkPath(root, name)
+		if err != nil {
+			return err
+		}
+		total += int64(len(data))
+		if total > limit {
+			return fmt.Errorf("workdir input exceeds %d bytes", limit)
+		}
+		if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+			return fmt.Errorf("create workdir parent: %w", err)
+		}
+		if err := os.WriteFile(path, data, 0600); err != nil {
+			return fmt.Errorf("write workdir file: %w", err)
+		}
+		if err := os.Chown(path, uid, gid); err != nil {
+			return fmt.Errorf("own workdir file: %w", err)
+		}
+	}
+	return nil
+}
+
+func collectWorkDir(root string, limit int64) (map[string][]byte, error) {
+	files := make(map[string][]byte)
+	var total int64
+	err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() {
+			return nil
+		}
+		if !d.Type().IsRegular() {
+			return nil
+		}
+		rel, err := filepath.Rel(root, path)
+		if err != nil {
+			return err
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		total += int64(len(data))
+		if total > limit {
+			return fmt.Errorf("workdir output exceeds %d bytes", limit)
+		}
+		files[filepath.ToSlash(rel)] = data
+		return nil
+	})
+	return files, err
 }
 
 func waitIO(ch <-chan struct{}, d time.Duration) bool {
