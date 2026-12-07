@@ -73,7 +73,7 @@ Seccomp-BPF 使用 Moby/Docker 默认 profile（amd64 允许项）+ 少量高危
 - **go-judge**：纯 Go；stock 服务端在本环境不可用，fallback 一致环境数据见下方；
 - gVisor 虽为 Go 实现，但不是轻量级，不纳入。
 
-| 测试 | mygobox | go-sandbox | go-judge fallback | baseline |
+| 测试 | mygobox（daemonless） | go-sandbox（daemonless） | go-judge fallback（warm） | baseline |
 |---|---:|---:|---:|---:|
 | 启动额外开销 (ms) | 4.2 | 7.0 | **1.5** | 0 |
 | 内存额外开销 (MiB) | 4.1 | 8.8 | 1.2* | 0 |
@@ -85,7 +85,14 @@ Seccomp-BPF 使用 Moby/Docker 默认 profile（amd64 允许项）+ 少量高危
 \* go-judge 的 memory/CPU 计量口径与 mygobox 不同，不直接排名。
 † go-judge 第二次 I/O 为 4059.5 MB/s，和 mygobox 有重叠。
 
-在一致环境中：启动和吞吐由 go-judge fallback 领先，mygobox 第二；I/O 在 mygobox 与 go-judge 之间重叠；限制响应 mygobox 略优。详见 [GO_JUDGE_REPORT.md](../../docs/GO_JUDGE_REPORT.md) 和 [ENVIRONMENT.md](ENVIRONMENT.md)。
+go-judge 是 **warm service**（启动时 prefork 容器），mygobox/go-sandbox 是 **daemonless、每轮新进程**。两类不能合并成 cold-start 排名：
+
+- daemonless：mygobox 启动/吞吐/I/O 均第一；
+- warm service：go-judge 的请求延迟和吞吐第一；
+- 限制响应 mygobox 略优；
+- CPU/内存口径不同，不排名。
+
+详见 [GO_JUDGE_REPORT.md](../../docs/GO_JUDGE_REPORT.md) 和 [ENVIRONMENT.md](ENVIRONMENT.md)。
 
 ![纯 Go 六项测试折线图](results/purego_lines.png)
 

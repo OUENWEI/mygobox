@@ -20,6 +20,13 @@ Patch: [`patches/go-judge-no-clone3.patch`](../benchmark/compare/patches/go-judg
 
 This is **go-judge v1.14.2 fallback mode**, not the image's stock binary.
 
+## Warm service, not cold-start
+
+go-judge pre-forks containers at server startup. The numbers below are
+**warm-service request latency**, not cold sandbox creation. The other systems
+in this repository create a fresh process/container per run. They are different
+deployment models and must not share a cold-start ranking.
+
 ## Consistent environment
 
 The go-judge server runs inside `sandbox-compare:go-judge`, an extension of the
@@ -46,7 +53,7 @@ Run 1 and run 2 use the same image and test script.
 
 | Test | Run 1 | Run 2 | Notes |
 |---|---:|---:|---|
-| startup API wall | 2.778 ms | 2.846 ms | baseline 1.232 ms; overhead 1.546 ms |
+| warm request latency | 2.778 ms | 2.846 ms | baseline 1.232 ms; API overhead 1.546 ms |
 | memory | 1.247 MiB | 1.277 MiB | API-reported peak, not process-tree overhead |
 | CPU run time | 202.066 ms | 202.080 ms | 200 ms busy |
 | CPU minus baseline | -0.275 ms | -0.261 ms | different accounting; do not rank directly |
@@ -56,14 +63,29 @@ Run 1 and run 2 use the same image and test script.
 
 ## Comparison with the existing snapshot
 
-| Test | mygobox | go-sandbox | go-judge fallback |
-|---|---:|---:|---:|
-| startup overhead (ms) | 4.217 | 6.955 | **1.546** |
-| memory (MiB) | 4.145 | 8.831 | 1.247* |
-| CPU overhead (ms) | 4.911 | 7.476 | -0.275* |
-| throughput (/s) | 130.711 | 60.096 | **338.551** |
-| I/O (MB/s) | 3116.196 | 2449.094 | 2925.268† |
-| limit response (ms) | **1004.632** | 1004.886 | 1010.471 |
+Do not read this as one mixed ranking.
+
+### Daemonless, fresh process per run
+
+| Test | mygobox | go-sandbox |
+|---|---:|---:|
+| cold startup overhead (ms) | **4.217** | 6.955 |
+| memory overhead (MiB) | **4.145** | 8.831 |
+| CPU overhead (ms) | **4.911** | 7.476 |
+| throughput (/s) | **130.711** | 60.096 |
+| I/O (MB/s) | **3116.196** | 2449.094 |
+| limit response (ms) | **1004.632** | 1004.886 |
+
+### Warm service reference
+
+| Test | go-judge fallback |
+|---|---:|
+| warm request latency | 2.778 ms |
+| memory (API-reported) | 1.247 MiB* |
+| CPU run time | 202.066 ms* |
+| throughput (/s) | 338.551 |
+| I/O (MB/s) | 2925.268† |
+| limit response (ms) | 1010.471 |
 
 \* go-judge memory is API-reported; CPU uses response `time` with a different
 baseline pairing. These two rows are not used to declare a CPU/memory ranking.
@@ -73,19 +95,18 @@ not stable. go-sandbox is consistently lower in these runs.
 
 ## What this supports
 
-Among the measured Go-native implementations:
+- **Daemonless pure-Go:** mygobox first among the measured fresh-process
+  implementations; go-sandbox second.
+- **Warm Go service:** go-judge first on request latency and throughput.
+- **I/O:** mygobox 3116 MB/s; go-judge 2925–4059 MB/s; overlapping.
+- **Limit response:** mygobox 1004.6 ms, go-sandbox 1004.9 ms, go-judge 1010.5 ms.
+- **CPU/memory:** not comparable across the two models.
+- **Overall:** there is no single "Go-native winner"; the categories differ.
 
-- **startup:** go-judge fallback first, mygobox second, go-sandbox third;
-- **throughput:** go-judge fallback first, mygobox second, go-sandbox third;
-- **I/O:** mygobox and go-judge overlap; go-sandbox lower;
-- **limit response:** mygobox slightly first, go-sandbox close, go-judge ~6 ms slower;
-- **CPU/memory:** not comparable with this harness;
-- **stock go-judge:** still not measured.
-
-Therefore mygobox is **top-two among the measured Go-native implementations**,
-not the absolute first. The earlier "mygobox first" conclusion was an artifact
-of an environment where go-judge prefork was not effective; this consistent
-environment corrects that.
+The earlier claim that go-judge was "third" on startup was a cold-vs-warm
+category error. The earlier claim that mygobox was "first" in the consistent
+environment was also wrong once go-judge prefork is counted. Neither comparison
+is valid across the daemonless/warm boundary.
 
 ## Reproduction
 

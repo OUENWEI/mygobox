@@ -181,7 +181,7 @@ STATUS PASS
 - 没有做多重比较校正；
 - stock go-judge 未纳入；只有 fallback 补充数据，不能假设 stock 表现。
 
-## 12. go-judge fallback 数据（一致环境）
+## 12. go-judge fallback 数据（warm service，非 cold-start）
 
 本环境无法运行 stock `criyle/go-judge:v1.14.2`：
 
@@ -193,7 +193,7 @@ execve: start: /bin/echo: clone: resource temporarily unavailable
 
 | 测试 | go-judge fallback | 说明 |
 |---|---:|---|
-| startup API wall | 2.778 ms | baseline 1.232 ms；额外 1.546 ms |
+| warm request latency | 2.778 ms | baseline 1.232 ms；API 额外 1.546 ms |
 | memory | 1.247 MiB | API-reported；不是进程树额外开销 |
 | CPU run time | 202.066 ms | 200 ms busy |
 | CPU minus baseline | -0.275 ms | 计量口径不同，不直接排名 |
@@ -201,13 +201,15 @@ execve: start: /bin/echo: clone: resource temporarily unavailable
 | I/O | 2925.268 MB/s | 第二次 4059.48；方差较大 |
 | limit response | 1010.471 ms | 1 s CPU/clock limit |
 
-这是一致环境中的 **fallback 模式**，不是 stock 二进制。它表明：
+这是一致环境中的 **fallback 模式**，不是 stock 二进制。关键点是：go-judge 在服务启动时 prefork 容器，表中是 **warm request latency**，不是 cold sandbox creation；mygobox/go-sandbox 是每轮新进程。因此：
 
-- 启动和吞吐：go-judge fallback 第一，mygobox 第二，go-sandbox 第三；
+- **daemonless 类别**：mygobox 第一，go-sandbox 第二；
+- **warm service 类别**：go-judge 第一；
 - I/O：mygobox 与 go-judge 有重叠，go-sandbox 较低；
 - 限制响应：mygobox 略优；
 - CPU/内存：口径不同，不能据此排名；
-- stock go-judge 仍无数据。
+- stock go-judge 仍无数据；
+- **不能把 go-judge 放进 cold-start 排名。**
 
 ## 13. 独立复核步骤
 
@@ -228,7 +230,9 @@ execve: start: /bin/echo: clone: resource temporarily unavailable
 - mygobox 相对 go-sandbox 的五项差异有方向一致的 bootstrap 区间；
 - 限制响应无法区分；
 - go-judge 只有 fallback 数据；stock go-judge 在本环境不可运行；
-- 可比较的启动、吞吐由 go-judge fallback 领先，mygobox 第二、go-sandbox 第三；
+- go-judge 是 warm service，不能与 daemonless 冷启动合并排名；
+- daemonless 类别：mygobox 第一，go-sandbox 第二；
+- warm service 类别：go-judge 第一；
 - I/O 在 mygobox 与 go-judge 之间有重叠，go-sandbox 较低；
 - 限制响应 mygobox 略优；
 - CPU 和内存的计量口径不同，不能据此宣布这两项的完整排名；
