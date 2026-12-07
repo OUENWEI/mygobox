@@ -128,6 +128,8 @@ Three modes are recorded. This table is data, not a security certification.
 | `benchmark/security/results/` | security probe JSON and matrix |
 | `docs/PERFORMANCE_REPORT.md` | full performance narrative |
 | `docs/SECURITY_REPORT.md` | full security narrative |
+| `docs/DATA_VERIFICATION.md` | independent arithmetic/statistical verification |
+| `benchmark/verify_results.py` | standard-library verification script |
 
 ## Build and run
 
